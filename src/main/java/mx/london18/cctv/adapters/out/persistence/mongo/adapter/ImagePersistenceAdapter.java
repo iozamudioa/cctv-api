@@ -1,5 +1,6 @@
 package mx.london18.cctv.adapters.out.persistence.mongo.adapter;
 
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
 import mx.london18.cctv.adapters.out.persistence.mongo.mapper.ImageMongoMapper;
@@ -18,6 +19,17 @@ public class ImagePersistenceAdapter implements ImageRepositoryPort {
     public Image save(Image image) {
         return imageMongoMapper
                 .toDomain(imageMongoRepository.save(imageMongoMapper.toDocument(image)));
+    }
+
+    @Override
+    public Optional<Image> findById(String id) {
+        return imageMongoRepository.findById(id).map(imageMongoMapper::toDomain);
+    }
+
+    @Override
+    public Optional<Image> findLatestByCameraId(String cameraId) {
+        return imageMongoRepository.findFirstByCameraIdOrderByCreatedAtDesc(cameraId)
+                .map(imageMongoMapper::toDomain);
     }
 
 }
