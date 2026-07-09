@@ -1,11 +1,19 @@
 package mx.london18.cctv.adapters.out.persistence.mongo.adapter;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
+import mx.london18.cctv.adapters.out.persistence.mongo.document.ImageDocument;
 import mx.london18.cctv.adapters.out.persistence.mongo.mapper.ImageMongoMapper;
 import mx.london18.cctv.adapters.out.persistence.mongo.repository.ImageMongoRepository;
 import mx.london18.cctv.application.image.ports.out.ImageRepositoryPort;
+import mx.london18.cctv.application.shared.PageResult;
 import mx.london18.cctv.domain.model.Image;
 
 @Component
@@ -30,6 +38,30 @@ public class ImagePersistenceAdapter implements ImageRepositoryPort {
     public Optional<Image> findLatestByCameraId(String cameraId) {
         return imageMongoRepository.findFirstByCameraIdOrderByCreatedAtDesc(cameraId)
                 .map(imageMongoMapper::toDomain);
+    }
+
+    @Override
+    public PageResult<Image> findByCameraId(String cameraId, LocalDate date, int page, int size) {
+
+        Page<ImageDocument> result;
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        if (date == null) {
+            result = imageMongoRepository.findByCameraIdOrderByCreatedAtDesc(cameraId,
+                    PageRequest.of(page, size));
+        } else {
+            Instant from = date.atStartOfDay().toInstant(ZoneOffset.UTC);
+            Instant to = date.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+            result = imageMongoRepository.findByCameraIdAndCreatedAtBetweenOrderByCreatedAtDesc(
+                    cameraId, from, to, pageable);
+        }
+
+        return new PageResult<>(
+                result.getContent().stream().map(imageMongoMapper::toDomain).toList(),
+                result.getTotalElements(), result.getTotalPages(), result.getNumber(),
+                result.getSize(), result.isFirst(), result.isLast(), result.hasNext(),
+                result.hasPrevious());
     }
 
 }
