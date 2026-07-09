@@ -10,4 +10,4 @@ homeassistant:
             uri: /api/webhook/saloncito_motion
 
 cctv:
-  public-url: https://cctv.ioza.dev
+  public-url: https://cctv-api.ioza.dev
