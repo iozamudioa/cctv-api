@@ -13,7 +13,6 @@ import mx.london18.cctv.adapters.out.notification.homeassistant.dto.HomeAssistan
 @Setter
 public class HomeAssistantProperties {
 
-
     private String url;
     private Map<String, HomeAssistantWebhook> webhooks = new HashMap<>();
 
