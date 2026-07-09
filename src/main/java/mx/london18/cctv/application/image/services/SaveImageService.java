@@ -8,6 +8,7 @@ import mx.london18.cctv.application.camera.ports.out.CameraRepositoryPort;
 import mx.london18.cctv.application.image.commands.SaveImageCommand;
 import mx.london18.cctv.application.image.ports.in.SaveImageUseCase;
 import mx.london18.cctv.application.image.ports.out.ImageRepositoryPort;
+import mx.london18.cctv.application.notification.ports.out.NotificationPort;
 import mx.london18.cctv.domain.exception.CameraNotFoundException;
 import mx.london18.cctv.domain.model.Camera;
 import mx.london18.cctv.domain.model.Image;
@@ -20,6 +21,7 @@ public class SaveImageService implements SaveImageUseCase {
 
     private final ImageRepositoryPort imageRepositoryPort;
     private final CameraRepositoryPort cameraRepositoryPort;
+    private final NotificationPort notificationPort;
 
     @Override
     public Image save(SaveImageCommand command) {
@@ -33,7 +35,9 @@ public class SaveImageService implements SaveImageUseCase {
 
         Image image = new Image(null, camera.id(), location, Instant.now());
 
-        return imageRepositoryPort.save(image);
+        image = imageRepositoryPort.save(image);
+        notificationPort.notifyImageCreated(camera, image);
+        return image;
     }
 
 }
