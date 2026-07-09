@@ -7,11 +7,13 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import mx.london18.cctv.adapters.in.rest.response.ErrorResponse;
 import mx.london18.cctv.adapters.in.rest.response.ValidationError;
 import mx.london18.cctv.domain.exception.CameraNotFoundException;
 
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(CameraNotFoundException.class)
@@ -33,6 +35,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ErrorResponse handleException(Exception ex, HttpServletRequest request) {
 
+        log.error("Unexpected error occurred: {}", ex.getMessage(), ex);
         return error(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error", request.getRequestURI(),
                 null);
     }

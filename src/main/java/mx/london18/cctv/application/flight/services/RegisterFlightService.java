@@ -1,0 +1,27 @@
+package mx.london18.cctv.application.flight.services;
+
+import org.springframework.stereotype.Service;
+import lombok.RequiredArgsConstructor;
+import mx.london18.cctv.application.flight.command.RegisterFlightCommand;
+import mx.london18.cctv.application.flight.ports.in.RegisterFlightUseCase;
+import mx.london18.cctv.application.flight.ports.out.FlightRepositoryPort;
+import mx.london18.cctv.domain.model.Flight;
+
+@Service
+@RequiredArgsConstructor
+public class RegisterFlightService implements RegisterFlightUseCase {
+
+    private final FlightRepositoryPort flightRepositoryPort;
+
+    @Override
+    public Flight registerFlight(RegisterFlightCommand command) {
+        Flight flight = new Flight(null, command.airline(), command.altitude(), command.callsign(),
+                command.destination(), command.destinationCountryCode(), command.destinationName(),
+                command.distance(), command.flightNumber(), command.idFlightRadar(),
+                command.isAmericaAircraft(), command.isHeavy(), command.model(), command.origin(),
+                command.originCountryCode(), command.originName(), command.photo(),
+                command.registration(), command.speed(), command.timestamp(), command.uri());
+        return flightRepositoryPort.saveFlight(flight);
+    }
+
+}

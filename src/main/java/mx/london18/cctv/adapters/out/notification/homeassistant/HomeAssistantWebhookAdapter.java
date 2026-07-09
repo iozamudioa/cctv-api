@@ -25,7 +25,9 @@ public class HomeAssistantWebhookAdapter implements NotificationPort {
     @Override
     public void notifyImageCreated(Camera camera, Image image) {
         HomeAssistantImageNotification payload = new HomeAssistantImageNotification(camera.code(),
-                camera.name(), image.id(), imageUrl(image));
+                camera.name(), image.id(), imageUrl(image), image.createdAt().toString());
+
+
 
         HomeAssistantWebhook webhook = homeAssistantProperties.getWebhooks().get(camera.code());
 

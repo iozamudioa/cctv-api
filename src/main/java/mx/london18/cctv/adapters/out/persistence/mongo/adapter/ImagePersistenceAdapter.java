@@ -2,13 +2,15 @@ package mx.london18.cctv.adapters.out.persistence.mongo.adapter;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import mx.london18.cctv.adapters.out.persistence.mongo.document.ImageDocument;
 import mx.london18.cctv.adapters.out.persistence.mongo.mapper.ImageMongoMapper;
 import mx.london18.cctv.adapters.out.persistence.mongo.repository.ImageMongoRepository;
@@ -18,6 +20,7 @@ import mx.london18.cctv.domain.model.Image;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class ImagePersistenceAdapter implements ImageRepositoryPort {
 
     private final ImageMongoRepository imageMongoRepository;
@@ -45,16 +48,19 @@ public class ImagePersistenceAdapter implements ImageRepositoryPort {
 
         Page<ImageDocument> result;
 
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable =
+                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, ImageDocument::createdAt));
 
         if (date == null) {
             result = imageMongoRepository.findByCameraIdOrderByCreatedAtDesc(cameraId,
                     PageRequest.of(page, size));
         } else {
-            Instant from = date.atStartOfDay().toInstant(ZoneOffset.UTC);
-            Instant to = date.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
-            result = imageMongoRepository.findByCameraIdAndCreatedAtBetweenOrderByCreatedAtDesc(
-                    cameraId, from, to, pageable);
+
+            ZoneId zone = ZoneId.systemDefault();
+
+            Instant from = date.atStartOfDay(zone).toInstant();
+            Instant to = date.plusDays(1).atStartOfDay(zone).toInstant();
+            result = imageMongoRepository.findEventsByCameraIdAndDate(cameraId, from, to, pageable);
         }
 
         return new PageResult<>(
