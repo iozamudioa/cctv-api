@@ -6,7 +6,6 @@ import java.time.ZoneId;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
@@ -48,8 +47,6 @@ public class ImagePersistenceAdapter implements ImageRepositoryPort {
 
         Page<ImageDocument> result;
 
-        Pageable pageable =
-                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, ImageDocument::createdAt));
 
         if (date == null) {
             result = imageMongoRepository.findByCameraIdOrderByCreatedAtDesc(cameraId,
@@ -60,7 +57,9 @@ public class ImagePersistenceAdapter implements ImageRepositoryPort {
 
             Instant from = date.atStartOfDay(zone).toInstant();
             Instant to = date.plusDays(1).atStartOfDay(zone).toInstant();
-            result = imageMongoRepository.findEventsByCameraIdAndDate(cameraId, from, to, pageable);
+            result = imageMongoRepository.findEventsByCameraIdAndDate(cameraId, from, to,
+                    PageRequest.of(page, size,
+                            Sort.by(Sort.Direction.DESC, ImageDocument::createdAt)));
         }
 
         return new PageResult<>(

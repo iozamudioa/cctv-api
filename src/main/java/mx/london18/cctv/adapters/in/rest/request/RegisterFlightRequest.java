@@ -4,34 +4,32 @@ import java.time.OffsetDateTime;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public record RegisterFlightRequest(String airline, Integer altitude, String callsign,
-                String destination,
+        String destination,
 
-                @JsonProperty("destination_country_code") String destinationCountryCode,
+        @JsonProperty("destination_country_code") String destinationCountryCode,
 
-                @JsonProperty("destination_name") String destinationName,
+        @JsonProperty("destination_name") String destinationName,
 
-                String displayTime,
+        Double distance,
 
-                Double distance,
+        String flightNumber,
 
-                String flightNumber,
+        String id,
 
-                String id,
+        Boolean isAmericaAircraft, Boolean isHeavy,
 
-                Boolean isAmericaAircraft, Boolean isHeavy,
+        String model, String origin,
 
-                String model, String origin,
+        @JsonProperty("origin_country_code") String originCountryCode,
 
-                @JsonProperty("origin_country_code") String originCountryCode,
+        @JsonProperty("origin_name") String originName,
 
-                @JsonProperty("origin_name") String originName,
+        String photo, String registration,
 
-                String photo, String registration,
+        Integer speed,
 
-                Integer speed,
+        OffsetDateTime timestamp,
 
-                OffsetDateTime timestamp,
-
-                String uri) {
+        String uri) {
 
 }

@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import mx.london18.cctv.adapters.in.rest.response.ErrorResponse;
 import mx.london18.cctv.adapters.in.rest.response.ValidationError;
 import mx.london18.cctv.domain.exception.CameraNotFoundException;
+import mx.london18.cctv.domain.exception.FlightNotFoundException;
 
 @RestControllerAdvice
 @Slf4j
@@ -18,6 +19,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(CameraNotFoundException.class)
     public ErrorResponse handleCameraNotFoundException(CameraNotFoundException ex,
+            HttpServletRequest request) {
+        return error(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), null);
+    }
+
+    @ExceptionHandler(FlightNotFoundException.class)
+    public ErrorResponse handleFlightNotFoundException(FlightNotFoundException ex,
             HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), null);
     }
