@@ -7,21 +7,8 @@ notification:
     image-created:
       http:
         enabled: true
+        method: POST
         uri: http://192.168.68.101:8123/api/webhook/saloncito_motion
-        payload:
-          cameraCode: event.cameraCode
-          cameraName: event.cameraName
-          imageId: event.imageId
-          imageUrl: event.imageUrl
-          createdAt: event.createdAt.toString()
-          uuid: id
-      log:
-        enabled: true
-        payload: |
-          imageId: {{ event.imageId }}
-      websocket:
-        enabled: true
-        topic: "'/topic/image-created/'+event.cameraCode"
         payload:
           cameraCode: event.cameraCode
           cameraName: event.cameraName
@@ -54,18 +41,6 @@ notification:
           isHeavy: event.isHeavy
           isAmericaAircraft: event.isAmericaAircraft
           photo: event.photo
-      log:
-        enabled: true
-        payload: |
-          flightId: {{ event.id }}
-      http:
-        enabled: true
-        method: GET
-        uri: http://192.168.68.101:8123/api/webhook/flight_detected
-        query:
-          nuevo: id
-          model: event.model
-
 
 cctv:
   public-url: https://cctv-api.ioza.dev
