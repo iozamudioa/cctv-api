@@ -41,6 +41,7 @@ cctv:
       - https://*.oldayr.com
       - https://*.ioza.dev
       - http://192.168.68.160:*
+      - https://*.london18.mx
     allowed-methods:
       - GET
       - POST
