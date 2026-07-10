@@ -6,9 +6,11 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import mx.london18.cctv.application.camera.ports.out.CameraRepositoryPort;
 import mx.london18.cctv.application.image.commands.SaveImageCommand;
+import mx.london18.cctv.application.image.event.ImageCreatedEvent;
 import mx.london18.cctv.application.image.ports.in.SaveImageUseCase;
 import mx.london18.cctv.application.image.ports.out.ImageRepositoryPort;
-import mx.london18.cctv.application.notification.ports.out.NotificationPort;
+import mx.london18.cctv.application.notification.model.Notification;
+import mx.london18.cctv.application.notification.ports.out.NotificationPublisher;
 import mx.london18.cctv.domain.exception.CameraNotFoundException;
 import mx.london18.cctv.domain.model.Camera;
 import mx.london18.cctv.domain.model.Image;
@@ -21,7 +23,9 @@ public class SaveImageService implements SaveImageUseCase {
 
     private final ImageRepositoryPort imageRepositoryPort;
     private final CameraRepositoryPort cameraRepositoryPort;
-    private final NotificationPort notificationPort;
+
+    private final String IMAGE_CREATED_NOTIFICATION_TYPE = "image-created";
+    private final NotificationPublisher notificationPublisher;
 
     @Override
     public Image save(SaveImageCommand command) {
@@ -36,7 +40,9 @@ public class SaveImageService implements SaveImageUseCase {
         Image image = new Image(null, camera.id(), location, Instant.now());
 
         image = imageRepositoryPort.save(image);
-        notificationPort.notifyImageCreated(camera, image);
+
+        ImageCreatedEvent event = new ImageCreatedEvent(camera, image);
+        notificationPublisher.publish(new Notification(IMAGE_CREATED_NOTIFICATION_TYPE, event));
         return image;
     }
 

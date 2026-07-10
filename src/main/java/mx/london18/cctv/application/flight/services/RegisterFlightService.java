@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import mx.london18.cctv.application.flight.command.RegisterFlightCommand;
 import mx.london18.cctv.application.flight.ports.in.RegisterFlightUseCase;
 import mx.london18.cctv.application.flight.ports.out.FlightRepositoryPort;
+import mx.london18.cctv.application.notification.model.Notification;
+import mx.london18.cctv.application.notification.ports.out.NotificationPublisher;
 import mx.london18.cctv.domain.model.Flight;
 
 @Service
@@ -12,6 +14,8 @@ import mx.london18.cctv.domain.model.Flight;
 public class RegisterFlightService implements RegisterFlightUseCase {
 
     private final FlightRepositoryPort flightRepositoryPort;
+    private final String FLIGHT_DETECTED_NOTIFICATION_TYPE = "flight-detected";
+    private final NotificationPublisher notificationPublisher;
 
     @Override
     public Flight registerFlight(RegisterFlightCommand command) {
@@ -21,7 +25,13 @@ public class RegisterFlightService implements RegisterFlightUseCase {
                 command.isAmericaAircraft(), command.isHeavy(), command.model(), command.origin(),
                 command.originCountryCode(), command.originName(), command.photo(),
                 command.registration(), command.speed(), command.timestamp(), command.uri());
-        return flightRepositoryPort.saveFlight(flight);
+
+        flight = flightRepositoryPort.saveFlight(flight);
+
+        notificationPublisher.publish(new Notification(FLIGHT_DETECTED_NOTIFICATION_TYPE, flight));
+
+        return flight;
+
     }
 
 }

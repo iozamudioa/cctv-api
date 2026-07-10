@@ -17,6 +17,7 @@ import mx.london18.cctv.adapters.in.rest.request.RegisterFlightRequest;
 import mx.london18.cctv.adapters.in.rest.response.FlightEventResponse;
 import mx.london18.cctv.adapters.in.rest.response.PagedResponse;
 import mx.london18.cctv.adapters.in.rest.response.RegisterFlightResponse;
+import mx.london18.cctv.adapters.in.rest.support.PaginationResolver;
 import mx.london18.cctv.application.flight.ports.in.GetFlightEventsUseCase;
 import mx.london18.cctv.application.flight.ports.in.GetLatestFlightUseCase;
 import mx.london18.cctv.application.flight.ports.in.RegisterFlightUseCase;
@@ -32,11 +33,11 @@ public class FlightController {
     private final RegisterFlightUseCase registerFlightUseCase;
     private final GetLatestFlightUseCase getLatestFlightService;
     private final GetFlightEventsUseCase getFlightEventsUseCase;
+    private final PaginationResolver paginationResolver;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public RegisterFlightResponse registerFlight(@RequestBody RegisterFlightRequest request) {
-
         return new RegisterFlightResponse(
                 registerFlightUseCase.registerFlight(flightRestMapper.toCommand(request)).id());
 
@@ -46,10 +47,11 @@ public class FlightController {
     public ResponseEntity<PagedResponse<FlightEventResponse>> getCameraEvents(
             @RequestParam(required = false) @DateTimeFormat(
                     iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
 
-        PageResult<Flight> flightEvents = getFlightEventsUseCase.getFlightEvents(date, page, size);
+        PageResult<Flight> flightEvents = getFlightEventsUseCase.getFlightEvents(date,
+                paginationResolver.page(page), paginationResolver.size(size));
 
         return new ResponseEntity<>(
                 new PagedResponse<>(
@@ -62,7 +64,6 @@ public class FlightController {
     }
 
     @GetMapping("/latest")
-
     public FlightEventResponse getLatestFlight() {
         Flight latestFlight = getLatestFlightService.getLatest();
         return flightRestMapper.toResponse(latestFlight);

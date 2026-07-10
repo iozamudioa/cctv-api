@@ -2,12 +2,22 @@ spring:
     mongodb:
       uri: mongodb://admin:admin123@192.168.68.101:27017/cctv?authSource=admin
 
-
-homeassistant:
-    url: http://192.168.68.101:8123
-    webhooks:
-        saloncito: 
-            uri: /api/webhook/saloncito_motion
+notification:
+  routes:
+    image-created:
+      webhook:
+        enabled: true
+        uri:  http://192.168.68.101:8123/api/webhook/saloncito_motion
+        transformer: homeassistant
+      log:
+        enabled: true
+    flight-detected:
+      log:
+        enabled: true
 
 cctv:
   public-url: https://cctv-api.ioza.dev
+
+pagination:
+  default-page-size: 10
+  default-page-number: 0

@@ -1,4 +1,4 @@
-package mx.london18.cctv.adapters.out.notification.homeassistant.dto;
+package mx.london18.cctv.adapters.out.notification.webhook.dto;
 
 import lombok.Getter;
 import lombok.Setter;
