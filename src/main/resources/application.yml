@@ -19,7 +19,41 @@ notification:
         enabled: true
         payload: |
           imageId: {{ event.imageId }}
-    flight-detected:  
+      websocket:
+        enabled: true
+        topic: "'/topic/image-created/'+event.cameraCode"
+        payload:
+          cameraCode: event.cameraCode
+          cameraName: event.cameraName
+          imageId: event.imageId
+          imageUrl: event.imageUrl
+          createdAt: event.createdAt.toString()
+          uuid: id
+    flight-detected:
+      websocket:
+        enabled: true
+        topic: "'/topic/flight-detected'"
+        payload:
+          airline: event.airline
+          model: event.model
+          registration: event.registration
+          altitude: event.altitude
+          speed: event.speed
+          distance: event.distance
+          origin: event.origin
+          origin_name: event.originName
+          uri: event.uri
+          destination: event.destination
+          destination_name: event.destinationName
+          aircraft_code: event.aircraftCode
+          callsign: event.callsign
+          displayTime: event.displayTime
+          id: event.id
+          origin_country_code: event.originCountryCode
+          destination_country_code: event.destinationCountryCode
+          isHeavy: event.isHeavy
+          isAmericaAircraft: event.isAmericaAircraft
+          photo: event.photo
       log:
         enabled: true
         payload: |

@@ -9,19 +9,22 @@ import org.springframework.expression.ExpressionParser;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 import org.springframework.stereotype.Component;
+import lombok.extern.slf4j.Slf4j;
 import mx.london18.cctv.application.notification.model.Notification;
 
 @Component
+@Slf4j
 public class SpelNotificationTemplateEngine implements NotificationTemplateEngine {
 
-
     private final ExpressionParser parser = new SpelExpressionParser();
+    private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{\\{\\s*(.*?)\\s*\\}\\}");
 
     @Override
     public Object render(Notification notification, Object template) {
 
         if (template == null) {
-            return null;
+            log.info("No template provided, returning notification as is");
+            return notification;
         }
 
         StandardEvaluationContext context = new StandardEvaluationContext(notification);
@@ -69,8 +72,6 @@ public class SpelNotificationTemplateEngine implements NotificationTemplateEngin
 
     }
 
-    private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{\\{\\s*(.*?)\\s*\\}\\}");
-
     @Override
     public Object interpolate(Notification notification, String template) {
 
@@ -95,5 +96,7 @@ public class SpelNotificationTemplateEngine implements NotificationTemplateEngin
         return result.toString();
 
     }
+
+
 
 }

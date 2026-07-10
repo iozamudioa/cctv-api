@@ -8,6 +8,7 @@ public final class NotificationConfigurationKeys {
     public static final String PAYLOAD = "payload";
     public static final String QUERY = "query";
     public static final String METHOD = "method";
+    public static final String TOPIC = "topic";
 
     private NotificationConfigurationKeys() {
 

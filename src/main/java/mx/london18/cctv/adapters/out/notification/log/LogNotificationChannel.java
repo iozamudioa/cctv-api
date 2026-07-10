@@ -23,6 +23,7 @@ public class LogNotificationChannel implements ChannelAdapter {
 
     @Override
     public void publish(Notification notification, Map<String, Object> configuration) {
+
         Object configuredPayload = configuration.get(NotificationConfigurationKeys.PAYLOAD);
 
         if (configuredPayload == null) {

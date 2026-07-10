@@ -20,12 +20,13 @@ public class RegisterFlightService implements RegisterFlightUseCase {
 
     @Override
     public Flight registerFlight(RegisterFlightCommand command) {
-        Flight flight = new Flight(null, command.airline(), command.altitude(), command.callsign(),
-                command.destination(), command.destinationCountryCode(), command.destinationName(),
-                command.distance(), command.flightNumber(), command.idFlightRadar(),
-                command.isAmericaAircraft(), command.isHeavy(), command.model(), command.origin(),
-                command.originCountryCode(), command.originName(), command.photo(),
-                command.registration(), command.speed(), command.timestamp(), command.uri());
+        Flight flight = new Flight(null, command.aircraftCode(), command.airline(),
+                command.altitude(), command.callsign(), command.destination(),
+                command.destinationCountryCode(), command.destinationName(), command.distance(),
+                command.flightNumber(), command.idFlightRadar(), command.isAmericaAircraft(),
+                command.isHeavy(), command.model(), command.origin(), command.originCountryCode(),
+                command.originName(), command.photo(), command.registration(), command.speed(),
+                command.timestamp(), command.uri());
 
         flight = flightRepositoryPort.saveFlight(flight);
 

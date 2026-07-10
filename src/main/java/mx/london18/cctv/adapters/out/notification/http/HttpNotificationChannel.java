@@ -43,10 +43,19 @@ public class HttpNotificationChannel implements ChannelAdapter {
         if (uri == null) {
             throw new IllegalStateException("Missing http uri configuration");
         }
-        Map<String, Object> query = (Map<String, Object>) engine.render(notification,
-                configuration.get(NotificationConfigurationKeys.QUERY));
 
-        uri = buildUri(uri, query).toString();
+        if (uri.isEmpty()) {
+            throw new IllegalStateException("Http uri configuration is empty");
+        }
+
+        Object queryConfig = configuration.get(NotificationConfigurationKeys.QUERY);
+
+        if (queryConfig != null) {
+            Map<String, Object> query =
+                    (Map<String, Object>) engine.render(notification, queryConfig);
+
+            uri = buildUri(uri, query).toString();
+        }
 
         String method = (String) configuration.get(NotificationConfigurationKeys.METHOD);
 
@@ -66,9 +75,6 @@ public class HttpNotificationChannel implements ChannelAdapter {
             case "POST", "PUT", "PATCH" -> {
                 Object payload = engine.render(notification,
                         configuration.get(NotificationConfigurationKeys.PAYLOAD));
-                if (payload == null) {
-                    payload = notification;
-                }
                 log.info("{}: {} -X {}", method, uri, objectMapper.writeValueAsString(payload));
                 response = restClient.method(httpMethod).uri(uri).body(payload).retrieve()
                         .toBodilessEntity();
