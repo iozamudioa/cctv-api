@@ -35,6 +35,20 @@ notification:
 
 cctv:
   public-url: https://cctv-api.ioza.dev
+  cors:
+    allowed-origins:
+      - http://localhost:*
+      - https://*.oldayr.com
+      - https://*.ioza.dev
+      - http://192.168.68.160:*
+    allowed-methods:
+      - GET
+      - POST
+      - PUT
+      - DELETE
+      - OPTIONS
+    allowed-headers:
+      - "*"
 
 pagination:
   default-page-size: 10
