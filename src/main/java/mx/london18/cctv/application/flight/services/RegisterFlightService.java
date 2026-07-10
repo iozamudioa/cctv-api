@@ -3,6 +3,7 @@ package mx.london18.cctv.application.flight.services;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import mx.london18.cctv.application.flight.command.RegisterFlightCommand;
+import mx.london18.cctv.application.flight.event.FlightRegisteredEvent;
 import mx.london18.cctv.application.flight.ports.in.RegisterFlightUseCase;
 import mx.london18.cctv.application.flight.ports.out.FlightRepositoryPort;
 import mx.london18.cctv.application.notification.model.Notification;
@@ -28,7 +29,8 @@ public class RegisterFlightService implements RegisterFlightUseCase {
 
         flight = flightRepositoryPort.saveFlight(flight);
 
-        notificationPublisher.publish(new Notification(FLIGHT_DETECTED_NOTIFICATION_TYPE, flight));
+        notificationPublisher.publish(new Notification(FLIGHT_DETECTED_NOTIFICATION_TYPE,
+                new FlightRegisteredEvent(flight)));
 
         return flight;
 

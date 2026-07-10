@@ -5,15 +5,32 @@ spring:
 notification:
   routes:
     image-created:
-      webhook:
+      http:
         enabled: true
-        uri:  http://192.168.68.101:8123/api/webhook/saloncito_motion
-        transformer: homeassistant
+        uri: http://192.168.68.101:8123/api/webhook/saloncito_motion
+        payload:
+          cameraCode: event.cameraCode
+          cameraName: event.cameraName
+          imageId: event.imageId
+          imageUrl: event.imageUrl
+          createdAt: event.createdAt.toString()
+          uuid: id
       log:
         enabled: true
-    flight-detected:
+        payload: |
+          imageId: {{ event.imageId }}
+    flight-detected:  
       log:
         enabled: true
+        payload: |
+          flightId: {{ event.id }}
+      http:
+        enabled: true
+        method: GET
+        uri: http://192.168.68.101:8123/api/webhook/flight_detected
+        query:
+          nuevo: id
+          model: event.model
 
 cctv:
   public-url: https://cctv-api.ioza.dev

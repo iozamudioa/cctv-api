@@ -2,27 +2,32 @@ package mx.london18.cctv.adapters.out.notification;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executor;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import mx.london18.cctv.adapters.out.notification.config.NotificationProperties;
-import mx.london18.cctv.adapters.out.notification.util.ConfigurationConstants;
+import mx.london18.cctv.adapters.out.notification.constants.NotificationConfigurationKeys;
 import mx.london18.cctv.application.notification.model.Notification;
 import mx.london18.cctv.application.notification.ports.out.NotificationPublisher;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class NotificationDispatcher implements NotificationPublisher {
 
     private final NotificationProperties properties;
+    private final Executor executor;
+    private final Map<String, ChannelAdapter> availableChannels;
 
-    /**
-     * id() -> NotificationChannel
-     */
-    private final List<NotificationChannel> channels;
+    public NotificationDispatcher(NotificationProperties properties,
+            @Qualifier("notificationExecutor") Executor executor, List<ChannelAdapter> channels) {
+        this.properties = properties;
+        this.executor = executor;
+        this.availableChannels = channels.stream()
+                .collect(Collectors.toUnmodifiableMap(ChannelAdapter::id, Function.identity()));
+    }
 
     @Override
     public void publish(Notification notification) {
@@ -35,44 +40,37 @@ public class NotificationDispatcher implements NotificationPublisher {
             return;
         }
 
-        Map<String, NotificationChannel> availableChannels = channels.stream()
-                .collect(Collectors.toMap(NotificationChannel::id, Function.identity()));
-
         configuredChannels.entrySet().stream().filter(entry -> isEnabled(entry.getValue()))
-                .forEach(entry -> {
+                .forEach(entry -> dispatch(entry, notification));
+    }
 
-                    String channelId = entry.getKey();
-                    Map<String, Object> configuration = entry.getValue();
+    private void dispatch(Map.Entry<String, Map<String, Object>> entry, Notification notification) {
 
-                    NotificationChannel channel = availableChannels.get(channelId);
+        String channelId = entry.getKey();
+        Map<String, Object> channelConfiguration = entry.getValue();
 
-                    if (channel == null) {
-                        log.warn("Notification channel '{}' is not registered", channelId);
-                        return;
-                    }
+        ChannelAdapter channel = availableChannels.get(channelId);
 
-                    publish(channel, notification, configuration);
-                });
+        if (channel == null) {
+            log.warn("Notification channel '{}' is not registered", channelId);
+            return;
+        }
 
+        executor.execute(() -> publishToChannel(channel, notification, channelConfiguration));
     }
 
     private boolean isEnabled(Map<String, Object> configuration) {
-        return Boolean.TRUE.equals(configuration.get(ConfigurationConstants.ENABLED));
+        return Boolean.TRUE.equals(configuration.get(NotificationConfigurationKeys.ENABLED));
     }
 
-    private void publish(NotificationChannel channel, Notification notification,
-            Map<String, Object> configuration) {
+    private void publishToChannel(ChannelAdapter channel, Notification notification,
+            Map<String, Object> channelConfiguration) {
 
         try {
-
-            channel.publish(notification, configuration);
-
+            channel.publish(notification, channelConfiguration);
         } catch (Exception exception) {
-
             log.error("Error publishing notification '{}' through channel '{}'",
                     notification.type(), channel.id(), exception);
-
         }
-
     }
 }

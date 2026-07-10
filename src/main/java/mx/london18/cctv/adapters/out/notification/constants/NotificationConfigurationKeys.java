@@ -1,0 +1,16 @@
+package mx.london18.cctv.adapters.out.notification.constants;
+
+public final class NotificationConfigurationKeys {
+
+    public static final String URI = "uri";
+    public static final String TRANSFORMER = "transformer";
+    public static final String ENABLED = "enabled";
+    public static final String PAYLOAD = "payload";
+    public static final String QUERY = "query";
+    public static final String METHOD = "method";
+
+    private NotificationConfigurationKeys() {
+
+    }
+
+}

@@ -7,14 +7,14 @@ public record Notification(UUID id,
 
         String type,
 
-        Object payload,
+        NotificationEvent event,
 
         Instant createdAt
 
 ) {
 
-    public Notification(String type, Object payload) {
-        this(UUID.randomUUID(), type, payload, Instant.now());
+    public Notification(String type, NotificationEvent event) {
+        this(UUID.randomUUID(), type, event, Instant.now());
     }
 
 }
