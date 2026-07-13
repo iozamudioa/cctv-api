@@ -70,9 +70,9 @@ public class RegisterFlightService implements RegisterFlightUseCase {
                                 || properties.militaryAircraftCodes()
                                                 .contains(command.aircraft().code());
 
-                int speedKmh = Utility.speedInKmh(command.position().groundSpeed());
+                Integer speedKmh = Utility.speedInKmh(command.position().groundSpeed());
 
-                int altitudeMts = Utility.altitudeInMeters(command.position().altitude());
+                Integer altitudeMts = Utility.altitudeInMeters(command.position().altitude());
 
                 return new Metadata(heavyAircraft, americaAircraft, militaryAircraft, speedKmh,
                                 altitudeMts, detectedAt);
