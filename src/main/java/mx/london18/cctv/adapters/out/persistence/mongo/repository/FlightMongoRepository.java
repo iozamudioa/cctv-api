@@ -9,10 +9,10 @@ import mx.london18.cctv.adapters.out.persistence.mongo.document.FlightDocument;
 
 public interface FlightMongoRepository extends MongoRepository<FlightDocument, String> {
 
-    Optional<FlightDocument> findTopByOrderByTimestampDesc();
+    Optional<FlightDocument> findTopByOrderByCreatedAtDesc();
 
-    Page<FlightDocument> findAllByOrderByTimestampDesc(Pageable pageable);
+    Page<FlightDocument> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
-    Page<FlightDocument> findByTimestampBetween(Instant from, Instant to, Pageable pageable);
+    Page<FlightDocument> findByCreatedAtBetween(Instant from, Instant to, Pageable pageable);
 
 }

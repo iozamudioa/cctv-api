@@ -16,15 +16,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import mx.london18.cctv.adapters.in.rest.mapper.FlightRestMapper;
 import mx.london18.cctv.adapters.in.rest.request.RegisterFlightRequest;
-import mx.london18.cctv.adapters.in.rest.response.FlightEventResponse;
 import mx.london18.cctv.adapters.in.rest.response.PagedResponse;
 import mx.london18.cctv.adapters.in.rest.response.RegisterFlightResponse;
 import mx.london18.cctv.adapters.in.rest.support.PaginationResolver;
 import mx.london18.cctv.application.flight.ports.in.GetFlightEventsUseCase;
 import mx.london18.cctv.application.flight.ports.in.GetLatestFlightUseCase;
 import mx.london18.cctv.application.flight.ports.in.RegisterFlightUseCase;
+import mx.london18.cctv.application.flight.view.FlightView;
 import mx.london18.cctv.application.shared.PageResult;
-import mx.london18.cctv.domain.model.Flight;
 import tools.jackson.databind.ObjectMapper;
 
 @RestController
@@ -54,29 +53,25 @@ public class FlightController {
         }
 
         @GetMapping
-        public ResponseEntity<PagedResponse<FlightEventResponse>> getCameraEvents(
+        public ResponseEntity<PagedResponse<FlightView>> getFlightEvents(
                         @RequestParam(required = false) @DateTimeFormat(
                                         iso = DateTimeFormat.ISO.DATE) LocalDate date,
                         @RequestParam(required = false) Integer page,
                         @RequestParam(required = false) Integer size) {
 
-                PageResult<Flight> flightEvents = getFlightEventsUseCase.getFlightEvents(date,
+                PageResult<FlightView> flightEvents = getFlightEventsUseCase.getFlightEvents(date,
                                 paginationResolver.page(page), paginationResolver.size(size));
 
-                return new ResponseEntity<>(new PagedResponse<>(
-                                flightEvents.content().stream().map(flightRestMapper::toResponse)
-                                                .toList(),
+                return ResponseEntity.ok(new PagedResponse<>(flightEvents.content(),
                                 flightEvents.totalElements(), flightEvents.totalPages(),
                                 flightEvents.page(), flightEvents.size(), flightEvents.first(),
                                 flightEvents.last(), flightEvents.hasNext(),
-                                flightEvents.hasPrevious()), HttpStatus.OK);
-
+                                flightEvents.hasPrevious()));
         }
 
         @GetMapping("/latest")
-        public FlightEventResponse getLatestFlight() {
-                Flight latestFlight = getLatestFlightService.getLatest();
-                return flightRestMapper.toResponse(latestFlight);
+        public FlightView getLatestFlight() {
+                return getLatestFlightService.getLatest();
         }
 
 }

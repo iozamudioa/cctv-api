@@ -1,12 +1,27 @@
 package mx.london18.cctv.application.flight.command;
 
-import java.time.Instant;
+import mx.london18.cctv.domain.model.flight.Aircraft;
+import mx.london18.cctv.domain.model.flight.Airport;
+import mx.london18.cctv.domain.model.flight.Info;
+import mx.london18.cctv.domain.model.flight.Position;
+import mx.london18.cctv.domain.model.flight.Times;
+import mx.london18.cctv.domain.model.flight.Tracking;
 
-public record RegisterFlightCommand(String aircraftCode, String airline, int altitude,
-                String callsign, String destination, String destinationCountryCode,
-                String destinationName, double distance, String flightNumber, String idFlightRadar,
-                boolean isAmericaAircraft, boolean isHeavy, String model, String origin,
-                String originCountryCode, String originName, String photo, String registration,
-                int speed, Instant timestamp, String uri) {
+public record RegisterFlightCommand(
 
+                Info info,
+
+                Aircraft aircraft,
+
+                Airport origin,
+
+                Airport destination,
+
+                Position position,
+
+                Times times,
+
+                Tracking tracking
+
+) {
 }

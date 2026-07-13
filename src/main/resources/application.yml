@@ -1,6 +1,6 @@
 spring:
     mongodb:
-      uri: mongodb://admin:admin123@192.168.68.101:27017/cctv?authSource=admin
+      uri: mongodb://admin:admin123@192.168.68.101:27017/cctv_test?authSource=admin
 
 notification:
   routes:
@@ -21,26 +21,15 @@ notification:
         enabled: true
         topic: "'/topic/flight-detected'"
         payload:
-          airline: event.airline
-          model: event.model
-          registration: event.registration
-          altitude: event.altitude
-          speed: event.speed
-          distance: event.distance
-          origin: event.origin
-          origin_name: event.originName
-          uri: event.uri
-          destination: event.destination
-          destination_name: event.destinationName
-          aircraft_code: event.aircraftCode
-          callsign: event.callsign
-          displayTime: event.displayTime
-          id: event.id
-          origin_country_code: event.originCountryCode
-          destination_country_code: event.destinationCountryCode
-          isHeavy: event.isHeavy
-          isAmericaAircraft: event.isAmericaAircraft
-          photo: event.photo
+          id: event.flightView.id
+          info: event.flightView.info
+          aircraft: event.flightView.aircraft
+          position: event.flightView.position
+          origin: event.flightView.origin
+          destination: event.flightView.destination
+          times: event.flightView.times
+          metadata: event.flightView.metadata
+          displayTime: event.flightView.displayTime
 
 cctv:
   public-url: https://cctv-api.ioza.dev
@@ -59,6 +48,32 @@ cctv:
       - OPTIONS
     allowed-headers:
       - "*"
+
+flight:
+  version: 1.0
+  america-aircraft-registrations:
+    - XA-VAO
+  heavy-aircraft-codes:
+    - A332
+    - A333
+    - A339
+    - A35K
+    - A388
+    - B744
+    - B748
+    - B763
+    - B764
+    - B77F
+    - B77L
+    - B788
+    - B789
+    - B78X
+  military-aircraft-codes:
+    - C295
+
+planespotters:
+  base-url: https://api.planespotters.net
+  user-agent: London18-NiñasCapitanas/1.0 (+https://oldayr.com)
 
 pagination:
   default-page-size: 10

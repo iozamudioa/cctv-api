@@ -1,40 +1,82 @@
 package mx.london18.cctv.application.flight.services;
 
+import java.time.Instant;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
+import mx.london18.cctv.Utility;
 import mx.london18.cctv.application.flight.command.RegisterFlightCommand;
+import mx.london18.cctv.application.flight.config.FlightProperties;
 import mx.london18.cctv.application.flight.event.FlightRegisteredEvent;
+import mx.london18.cctv.application.flight.mapper.FlightViewMapper;
 import mx.london18.cctv.application.flight.ports.in.RegisterFlightUseCase;
+import mx.london18.cctv.application.flight.ports.in.ResolveAircraftPhotoUseCase;
 import mx.london18.cctv.application.flight.ports.out.FlightRepositoryPort;
+import mx.london18.cctv.application.flight.view.FlightView;
 import mx.london18.cctv.application.notification.model.Notification;
 import mx.london18.cctv.application.notification.ports.out.NotificationPublisher;
 import mx.london18.cctv.domain.model.Flight;
+import mx.london18.cctv.domain.model.flight.Aircraft;
+import mx.london18.cctv.domain.model.flight.AircraftPhoto;
+import mx.london18.cctv.domain.model.flight.Metadata;
 
 @Service
 @RequiredArgsConstructor
 public class RegisterFlightService implements RegisterFlightUseCase {
 
-    private final FlightRepositoryPort flightRepositoryPort;
-    private final String FLIGHT_DETECTED_NOTIFICATION_TYPE = "flight-detected";
-    private final NotificationPublisher notificationPublisher;
+        private final FlightRepositoryPort flightRepositoryPort;
+        private final String FLIGHT_DETECTED_NOTIFICATION_TYPE = "flight-detected";
+        private final NotificationPublisher notificationPublisher;
+        private final FlightProperties properties;
+        private final ResolveAircraftPhotoUseCase resolveAircraftPhotoUseCase;
+        private final FlightViewMapper flightMapper;
 
-    @Override
-    public Flight registerFlight(RegisterFlightCommand command) {
-        Flight flight = new Flight(null, command.aircraftCode(), command.airline(),
-                command.altitude(), command.callsign(), command.destination(),
-                command.destinationCountryCode(), command.destinationName(), command.distance(),
-                command.flightNumber(), command.idFlightRadar(), command.isAmericaAircraft(),
-                command.isHeavy(), command.model(), command.origin(), command.originCountryCode(),
-                command.originName(), command.photo(), command.registration(), command.speed(),
-                command.timestamp(), command.uri());
+        @Override
+        public FlightView registerFlight(RegisterFlightCommand command) {
 
-        flight = flightRepositoryPort.saveFlight(flight);
+                Instant now = Instant.now();
 
-        notificationPublisher.publish(new Notification(FLIGHT_DETECTED_NOTIFICATION_TYPE,
-                new FlightRegisteredEvent(flight)));
+                Metadata metadata = buildMetadata(command, now);
 
-        return flight;
+                AircraftPhoto aircraftPhoto =
+                                resolveAircraftPhotoUseCase.resolve(command.aircraft());
 
-    }
+                Aircraft aircraft = command.aircraft().enrichPhoto(aircraftPhoto);
+
+                Flight flight = new Flight(now, now, properties.version(), command, aircraft,
+                                metadata);
+
+                Flight savedFlight = flightRepositoryPort.saveFlight(flight);
+
+                FlightView flightView = flightMapper.toView(savedFlight);
+
+                notificationPublisher.publish(new Notification(FLIGHT_DETECTED_NOTIFICATION_TYPE,
+                                new FlightRegisteredEvent(flightView)));
+
+                return flightView;
+
+        }
+
+
+        private Metadata buildMetadata(RegisterFlightCommand command, Instant detectedAt) {
+
+                boolean heavyAircraft =
+                                properties.heavyAircraftCodes().contains(command.aircraft().code());
+
+                boolean americaAircraft = properties.americaAircraftRegistrations()
+                                .contains(command.aircraft().registration());
+
+                boolean militaryAircraft = command.info().callsign().startsWith("FAM")
+                                || command.info().airline().name().contains("Air Force")
+                                || properties.militaryAircraftCodes()
+                                                .contains(command.aircraft().code());
+
+                int speedKmh = Utility.speedInKmh(command.position().groundSpeed());
+
+                int altitudeMts = Utility.altitudeInMeters(command.position().altitude());
+
+                return new Metadata(heavyAircraft, americaAircraft, militaryAircraft, speedKmh,
+                                altitudeMts, detectedAt);
+        }
+
 
 }

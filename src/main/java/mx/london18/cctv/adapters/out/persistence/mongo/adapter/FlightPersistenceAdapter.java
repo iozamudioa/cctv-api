@@ -31,7 +31,7 @@ public class FlightPersistenceAdapter implements FlightRepositoryPort {
 
     @Override
     public Optional<Flight> getLatestFlight() {
-        return flightMongoRepository.findTopByOrderByTimestampDesc()
+        return flightMongoRepository.findTopByOrderByCreatedAtDesc()
                 .map(flightMongoMapper::toDomain);
     }
 
@@ -42,15 +42,15 @@ public class FlightPersistenceAdapter implements FlightRepositoryPort {
 
         if (date == null) {
             result = flightMongoRepository
-                    .findAllByOrderByTimestampDesc(PageRequest.of(page, size));
+                    .findAllByOrderByCreatedAtDesc(PageRequest.of(page, size));
         } else {
 
             ZoneId zone = ZoneId.systemDefault();
             Instant from = date.atStartOfDay(zone).toInstant();
             Instant to = date.plusDays(1).atStartOfDay(zone).toInstant();
 
-            result = flightMongoRepository.findByTimestampBetween(from, to, PageRequest.of(page,
-                    size, Sort.by(Sort.Direction.DESC, FlightDocument::timestamp)));
+            result = flightMongoRepository.findByCreatedAtBetween(from, to, PageRequest.of(page,
+                    size, Sort.by(Sort.Direction.DESC, FlightDocument::createdAt)));
 
         }
 

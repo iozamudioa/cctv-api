@@ -40,7 +40,7 @@ public class WebSocketNotificationChannel implements ChannelAdapter {
         Object payload = engine.render(notification,
                 configuration.get(NotificationConfigurationKeys.PAYLOAD));
 
-        log.info("Boradcasting notification '{}' to topic '{}'",
+        log.info("Broadcasting notification '{}' to topic '{}'",
                 objectMapper.writeValueAsString(payload), topic);
 
         messagingTemplate.convertAndSend(topic, payload);
