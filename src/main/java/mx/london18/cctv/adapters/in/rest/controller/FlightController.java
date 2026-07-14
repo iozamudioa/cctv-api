@@ -49,7 +49,7 @@ public class FlightController {
 
         @PostMapping("/debug")
         public void register(@RequestBody Map<String, Object> payload) {
-                log.info("{}", objectMapper.writeValueAsString(payload));
+                log.info("debug: {}", objectMapper.writeValueAsString(payload));
         }
 
         @GetMapping
