@@ -77,10 +77,13 @@ public class RegisterFlightService implements RegisterFlightUseCase {
                 boolean americaAircraft = properties.americaAircraftRegistrations()
                                 .contains(command.aircraft().registration());
 
-                boolean militaryAircraft = command.info().callsign().startsWith("FAM")
-                                || command.info().airline().name().contains("Air Force")
-                                || properties.militaryAircraftCodes()
-                                                .contains(command.aircraft().code());
+                boolean militaryAircraft = (command.info().callsign() != null
+                                && command.info().callsign().startsWith("FAM"))
+                                || (command.info().airline() != null && command.info().airline()
+                                                .name().contains("Air Force"))
+                                || (properties.militaryAircraftCodes() != null
+                                                && properties.militaryAircraftCodes().contains(
+                                                                command.aircraft().code()));
 
                 Integer speedKmh = Utility.speedInKmh(command.position().groundSpeed());
 
