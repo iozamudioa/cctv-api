@@ -5,8 +5,8 @@ import mx.london18.cctv.application.notification.model.Notification;
 
 public interface ChannelAdapter {
 
-    String id();
+    String type();
 
-    void publish(Notification notification, Map<String, Object> configuration);
+    void publish(String channelName, Notification notification, Map<String, Object> configuration);
 
 }

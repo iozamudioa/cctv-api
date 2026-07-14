@@ -30,6 +30,8 @@ public class RegisterFlightService implements RegisterFlightUseCase {
         private final ResolveAircraftPhotoUseCase resolveAircraftPhotoUseCase;
         private final FlightViewMapper flightMapper;
 
+        private final static String HYPHEN = "-";
+
         @Override
         public FlightView registerFlight(RegisterFlightCommand command) {
 
@@ -42,7 +44,10 @@ public class RegisterFlightService implements RegisterFlightUseCase {
 
                 Aircraft aircraft = command.aircraft().enrichPhoto(aircraftPhoto);
 
-                Flight flight = new Flight(now, now, properties.version(), command, aircraft,
+                String id = command.tracking().trackedByDevice() + HYPHEN
+                                + command.tracking().externalId();
+
+                Flight flight = new Flight(id, now, now, properties.version(), command, aircraft,
                                 metadata);
 
                 Flight savedFlight = flightRepositoryPort.saveFlight(flight);

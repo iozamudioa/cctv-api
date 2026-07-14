@@ -5,7 +5,8 @@ spring:
 notification:
   routes:
     image-created:
-      http:
+      home-assistant:
+        type: http 
         enabled: true
         method: POST
         uri: http://192.168.68.101:8123/api/webhook/saloncito_motion
@@ -17,7 +18,15 @@ notification:
           createdAt: event.createdAt.toString()
           uuid: id
     flight-detected:
+      local:
+        type: http
+        enabled: false
+        method: POST
+        uri: http://localhost:8080/api/flights/debug
+        payload: 
+          id: event.flightView.id
       websocket:
+        type: websocket
         enabled: true
         topic: "'/topic/flight-detected'"
         payload:

@@ -17,16 +17,19 @@ import mx.london18.cctv.application.notification.ports.out.NotificationPublisher
 @Slf4j
 public class NotificationDispatcher implements NotificationPublisher {
 
+    private static final String TYPE = "type";
+
     private final NotificationProperties properties;
     private final Executor executor;
     private final Map<String, ChannelAdapter> availableChannels;
 
     public NotificationDispatcher(NotificationProperties properties,
             @Qualifier("notificationExecutor") Executor executor, List<ChannelAdapter> channels) {
+
         this.properties = properties;
         this.executor = executor;
         this.availableChannels = channels.stream()
-                .collect(Collectors.toUnmodifiableMap(ChannelAdapter::id, Function.identity()));
+                .collect(Collectors.toUnmodifiableMap(ChannelAdapter::type, Function.identity()));
     }
 
     @Override
@@ -46,31 +49,39 @@ public class NotificationDispatcher implements NotificationPublisher {
 
     private void dispatch(Map.Entry<String, Map<String, Object>> entry, Notification notification) {
 
-        String channelId = entry.getKey();
-        Map<String, Object> channelConfiguration = entry.getValue();
+        String channelName = entry.getKey();
+        Map<String, Object> configuration = entry.getValue();
 
-        ChannelAdapter channel = availableChannels.get(channelId);
+        String channelType = (String) configuration.get(TYPE);
 
-        if (channel == null) {
-            log.warn("Notification channel '{}' is not registered", channelId);
+        if (channelType == null || channelType.isBlank()) {
+            log.warn("Notification channel '{}' does not define a '{}'", channelName, TYPE);
             return;
         }
 
-        executor.execute(() -> publishToChannel(channel, notification, channelConfiguration));
+        ChannelAdapter channel = availableChannels.get(channelType);
+
+        if (channel == null) {
+            log.warn("Notification channel type '{}' is not registered", channelType);
+            return;
+        }
+
+        executor.execute(() -> publishToChannel(channelName, channel, notification, configuration));
     }
 
     private boolean isEnabled(Map<String, Object> configuration) {
         return Boolean.TRUE.equals(configuration.get(NotificationConfigurationKeys.ENABLED));
     }
 
-    private void publishToChannel(ChannelAdapter channel, Notification notification,
-            Map<String, Object> channelConfiguration) {
+    private void publishToChannel(String channelName, ChannelAdapter channel,
+            Notification notification, Map<String, Object> configuration) {
 
         try {
-            channel.publish(notification, channelConfiguration);
+            channel.publish(channelName, notification, configuration);
         } catch (Exception exception) {
             log.error("Error publishing notification '{}' through channel '{}'",
-                    notification.type(), channel.id(), exception);
+                    notification.type(), channelName, exception);
         }
     }
+
 }

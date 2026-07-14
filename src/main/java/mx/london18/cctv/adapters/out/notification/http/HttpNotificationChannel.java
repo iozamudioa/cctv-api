@@ -27,16 +27,17 @@ public class HttpNotificationChannel implements ChannelAdapter {
     private final ObjectMapper objectMapper;
 
     @Override
-    public String id() {
+    public String type() {
         return CHANNEL_ID;
     }
 
     @SuppressWarnings("unchecked")
     @Override
-    public void publish(Notification notification, Map<String, Object> configuration) {
+    public void publish(String channelName, Notification notification,
+            Map<String, Object> configuration) {
 
-        log.info("Publishing '{} - {}' through http", notification.id().toString(),
-                notification.type());
+        log.info("Publishing '{} - {} -> {}' through http", notification.id().toString(),
+                notification.type(), channelName);
 
         String uri = (String) configuration.get(NotificationConfigurationKeys.URI);
 
@@ -96,7 +97,6 @@ public class HttpNotificationChannel implements ChannelAdapter {
         return builder.encode().build().toUri();
 
     }
-
 
 
 }

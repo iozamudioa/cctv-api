@@ -9,7 +9,6 @@ import mx.london18.cctv.adapters.out.notification.ChannelAdapter;
 import mx.london18.cctv.adapters.out.notification.constants.NotificationConfigurationKeys;
 import mx.london18.cctv.adapters.out.notification.engine.NotificationTemplateEngine;
 import mx.london18.cctv.application.notification.model.Notification;
-import tools.jackson.databind.ObjectMapper;
 
 @RequiredArgsConstructor
 @Component
@@ -20,15 +19,15 @@ public class WebSocketNotificationChannel implements ChannelAdapter {
 
     private final SimpMessagingTemplate messagingTemplate;
     private final NotificationTemplateEngine engine;
-    private final ObjectMapper objectMapper;
 
     @Override
-    public String id() {
+    public String type() {
         return CHANNEL_ID;
     }
 
     @Override
-    public void publish(Notification notification, Map<String, Object> configuration) {
+    public void publish(String channelName, Notification notification,
+            Map<String, Object> configuration) {
 
         String topic = engine.evaluate(notification,
                 configuration.get(NotificationConfigurationKeys.TOPIC), String.class);
@@ -40,8 +39,8 @@ public class WebSocketNotificationChannel implements ChannelAdapter {
         Object payload = engine.render(notification,
                 configuration.get(NotificationConfigurationKeys.PAYLOAD));
 
-        log.info("Broadcasting notification '{}' to topic '{}'",
-                objectMapper.writeValueAsString(payload), topic);
+        log.info("Broadcasting notification '{} - {} -> {}' to topic '{}'",
+                notification.id().toString(), notification.type(), channelName, topic);
 
         messagingTemplate.convertAndSend(topic, payload);
 

@@ -39,10 +39,10 @@ public record Flight(
 ) {
 
 
-        public Flight(Instant createdAt, Instant updatedAt, String version,
+        public Flight(String id, Instant createdAt, Instant updatedAt, String version,
                         RegisterFlightCommand command, Aircraft aircraft, Metadata metadata) {
 
-                this(null, createdAt, updatedAt, version, command.tracking(), command.info(),
+                this(id, createdAt, updatedAt, version, command.tracking(), command.info(),
                                 aircraft, command.position(), command.origin(),
                                 command.destination(), command.times(), metadata);
         }

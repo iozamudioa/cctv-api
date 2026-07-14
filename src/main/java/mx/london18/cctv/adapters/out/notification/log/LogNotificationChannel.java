@@ -17,12 +17,13 @@ public class LogNotificationChannel implements ChannelAdapter {
     private final NotificationTemplateEngine engine;
 
     @Override
-    public String id() {
+    public String type() {
         return "log";
     }
 
     @Override
-    public void publish(Notification notification, Map<String, Object> configuration) {
+    public void publish(String channelName, Notification notification,
+            Map<String, Object> configuration) {
 
         Object configuredPayload = configuration.get(NotificationConfigurationKeys.PAYLOAD);
 
