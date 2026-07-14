@@ -1,7 +1,6 @@
 package mx.london18.cctv.adapters.in.rest.controller;
 
 import java.time.LocalDate;
-import java.util.Map;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -48,7 +47,7 @@ public class FlightController {
         }
 
         @PostMapping("/debug")
-        public void register(@RequestBody Map<String, Object> payload) {
+        public void register(@RequestBody Object payload) {
                 log.info("debug: {}", objectMapper.writeValueAsString(payload));
         }
 
