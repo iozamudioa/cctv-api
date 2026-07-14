@@ -15,4 +15,8 @@ public interface FlightMongoRepository extends MongoRepository<FlightDocument, S
 
     Page<FlightDocument> findByCreatedAtBetween(Instant from, Instant to, Pageable pageable);
 
+    Boolean existById(String id);
+
+    Optional<FlightDocument> findById(String id);
+
 }

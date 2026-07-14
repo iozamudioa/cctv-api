@@ -1,6 +1,7 @@
 package mx.london18.cctv.application.flight.services;
 
 import java.time.Instant;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import mx.london18.cctv.Utility;
@@ -35,6 +36,15 @@ public class RegisterFlightService implements RegisterFlightUseCase {
         @Override
         public FlightView registerFlight(RegisterFlightCommand command) {
 
+                String id = command.tracking().trackedByDevice() + HYPHEN
+                                + command.tracking().externalId();
+
+                Optional<Flight> flightSaved = flightRepositoryPort.getFlightById(id);
+
+                if (flightSaved.isPresent()) {
+                        return flightMapper.toView(flightSaved.get());
+                }
+
                 Instant now = Instant.now();
 
                 Metadata metadata = buildMetadata(command, now);
@@ -43,9 +53,6 @@ public class RegisterFlightService implements RegisterFlightUseCase {
                                 resolveAircraftPhotoUseCase.resolve(command.aircraft());
 
                 Aircraft aircraft = command.aircraft().enrichPhoto(aircraftPhoto);
-
-                String id = command.tracking().trackedByDevice() + HYPHEN
-                                + command.tracking().externalId();
 
                 Flight flight = new Flight(id, now, now, properties.version(), command, aircraft,
                                 metadata);

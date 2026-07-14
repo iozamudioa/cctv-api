@@ -13,4 +13,8 @@ public interface FlightRepositoryPort {
 
     PageResult<Flight> findAll(LocalDate date, int page, int size);
 
+    Boolean existById(String id);
+
+    Optional<Flight> getFlightById(String id);
+
 }

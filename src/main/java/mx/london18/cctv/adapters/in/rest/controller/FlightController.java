@@ -2,17 +2,18 @@ package mx.london18.cctv.adapters.in.rest.controller;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import mx.london18.cctv.adapters.in.rest.mapper.FlightRestMapper;
@@ -40,18 +41,43 @@ public class FlightController {
         private final PaginationResolver paginationResolver;
         private final ObjectMapper objectMapper;
 
-        @PostMapping
+        @PostMapping("/{provider}")
         @ResponseStatus(HttpStatus.CREATED)
-        public RegisterFlightResponse registerFlight(@RequestBody RegisterFlightRequest request) {
+        public RegisterFlightResponse registerFlight(@PathVariable String provider,
+                        @RequestBody RegisterFlightRequest request) {
                 return new RegisterFlightResponse(registerFlightUseCase
-                                .registerFlight(flightRestMapper.toCommand(request)).id());
+                                .registerFlight(flightRestMapper.toCommand(provider, request))
+                                .id());
 
         }
 
-        @PostMapping("/debug")
-        public void register(@RequestBody List<Map<String, Object>> payload) {
-                log.info("debug: size: {} content: {}", payload.size(),
-                                objectMapper.writeValueAsString(payload));
+        @PostMapping("/{provider}/batch")
+        @ResponseStatus(HttpStatus.CREATED)
+        public List<RegisterFlightResponse> registerFlight(@PathVariable String provider,
+                        @RequestBody @NotEmpty List<RegisterFlightRequest> requests) {
+
+
+                log.info("Registrando {} vuelos.", requests.size());
+                List<RegisterFlightResponse> responses = requests.stream()
+                                .map(request -> new RegisterFlightResponse(registerFlightUseCase
+                                                .registerFlight(flightRestMapper.toCommand(provider,
+                                                                request))
+                                                .id()))
+                                .toList();
+
+                return responses;
+
+        }
+
+        @PostMapping("/{provider}/debug")
+        public void register(@PathVariable String provider, @RequestBody Object payload) {
+
+                if (payload instanceof List<?> list) {
+                        log.info("debug: size: {} content: {}", list.size(),
+                                        objectMapper.writeValueAsString(list));
+                } else {
+                        log.info("debug: content: {}", objectMapper.writeValueAsString(payload));
+                }
         }
 
         @GetMapping

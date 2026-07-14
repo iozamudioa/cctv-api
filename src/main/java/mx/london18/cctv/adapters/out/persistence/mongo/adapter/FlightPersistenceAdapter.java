@@ -62,4 +62,14 @@ public class FlightPersistenceAdapter implements FlightRepositoryPort {
 
     }
 
+    @Override
+    public Boolean existById(String id) {
+        return flightMongoRepository.existById(id);
+    }
+
+    @Override
+    public Optional<Flight> getFlightById(String id) {
+        return flightMongoRepository.findById(id).map(flightMongoMapper::toDomain);
+    }
+
 }

@@ -17,7 +17,7 @@ import mx.london18.cctv.domain.model.flight.Tracking;
 @Component
 public class FlightRestMapper {
 
-        public RegisterFlightCommand toCommand(RegisterFlightRequest request) {
+        public RegisterFlightCommand toCommand(String provider, RegisterFlightRequest request) {
 
                 Airline airline = new Airline(request.airline(), request.airlineShort(),
                                 request.airlineIata(), request.airlineIcao());
@@ -62,11 +62,10 @@ public class FlightRestMapper {
                                 toInstant(request.timeEstimatedArrival()),
                                 toInstant(request.timeRealArrival()));
 
-                Tracking tracking = new Tracking(request.id(), request.trackedByDevice(),
-                                request.squawk());
+                Tracking tracking = new Tracking(request.id(), provider, request.squawk());
 
-                return new RegisterFlightCommand(info, aircraft, origin, destination, position,
-                                times, tracking);
+                return new RegisterFlightCommand(provider, info, aircraft, origin, destination,
+                                position, times, tracking);
 
         }
 

@@ -9,19 +9,21 @@ import mx.london18.cctv.domain.model.flight.Tracking;
 
 public record RegisterFlightCommand(
 
-                Info info,
+        String provider,
 
-                Aircraft aircraft,
+        Info info,
 
-                Airport origin,
+        Aircraft aircraft,
 
-                Airport destination,
+        Airport origin,
 
-                Position position,
+        Airport destination,
 
-                Times times,
+        Position position,
 
-                Tracking tracking
+        Times times,
+
+        Tracking tracking
 
 ) {
 }
