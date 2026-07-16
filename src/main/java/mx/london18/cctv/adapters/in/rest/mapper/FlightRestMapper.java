@@ -24,8 +24,10 @@ public class FlightRestMapper {
 
                 Info info = new Info(request.flightNumber(), request.callsign(), airline);
 
-                AircraftPhoto photo = new AircraftPhoto(request.aircraftPhotoLarge(),
-                                request.aircraftPhotoMedium(), request.aircraftPhotoSmall());
+                AircraftPhoto photo = new AircraftPhoto(
+                                Utility.normalizeUrl(request.aircraftPhotoLarge()),
+                                Utility.normalizeUrl(request.aircraftPhotoMedium()),
+                                Utility.normalizeUrl(request.aircraftPhotoSmall()));
 
                 Aircraft aircraft = new Aircraft(request.aircraftCategory(), request.aircraftCode(),
                                 request.aircraftIcao24Bit(), request.aircraftModel(),

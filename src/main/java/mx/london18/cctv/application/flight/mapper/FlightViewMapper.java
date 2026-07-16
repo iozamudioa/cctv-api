@@ -74,8 +74,13 @@ public class FlightViewMapper {
 
         String displayTime = Utility.formatDisplayTime(metadata.detectedAt());
 
-        String trackUrl = "https://fr24.com/" + flight.info().callsign() + "/"
-                + flight.tracking().externalId();
+
+        String pathsVariable = flight.info().callsign() != null
+                ? flight.info().callsign() + "/" + flight.tracking().externalId()
+                : flight.tracking().externalId();
+
+        String trackUrl = "https://fr24.com/" + pathsVariable;
+
 
         return new FlightView(flight.id(), infoView, aircraftView, positionView, originView,
                 destinationView, timesView, metadataView, displayTime, trackUrl);

@@ -27,4 +27,19 @@ public class Utility {
         return altitude == null ? null : (int) Math.round(altitude * 0.3048);
     }
 
+    public static String normalizeUrl(String url) {
+        if (url == null) {
+            return null;
+        }
+
+        if (url.startsWith("https:https://")) {
+            url = url.replace("https:https://", "https://");
+        }
+
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            return url;
+        }
+        return "https://" + url;
+    }
+
 }
