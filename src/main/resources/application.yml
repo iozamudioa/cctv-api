@@ -2,6 +2,9 @@ spring:
     mongodb:
       uri: mongodb://admin:admin123@192.168.68.101:27017/cctv?authSource=admin
 
+server:
+  port: 8080
+
 notification:
   routes:
     image-created:
@@ -41,7 +44,7 @@ notification:
           displayTime: event.flightView.displayTime
 
 cctv:
-  public-url: https://cctv-api.ioza.dev
+  public-url: https://cctv.ioza.dev
   cors:
     allowed-origins:
       - http://localhost:*
@@ -82,8 +85,24 @@ flight:
 
 planespotters:
   base-url: https://api.planespotters.net
-  user-agent: London18-NiñasCapitanas/1.0 (+https://oldayr.com)
+  user-agent: London18-Niñas
 
 pagination:
   default-page-size: 10
   default-page-number: 0
+
+kingdom:
+  tavern:
+    emissary:
+      enabled: true
+      bastion-url: ${KINGDOM_BASTION_URL:}
+      username: ${KINGDOM_BASTION_USERNAME:}
+      password: ${KINGDOM_BASTION_PASSWORD:}
+      health-path: /internal/kingdom/health 
+      capabilities: ${KINGDOM_TAVERN_CAPABILITIES:ui}
+      tavern-name: ${KINGDOM_TAVERN_NAME:}
+      target: http://${kingdom.tavern.emissary.tavern-name}:${server.port}
+      domain: ${KINGDOM_TAVERN_DOMAIN:}
+      path: ${KINGDOM_TAVERN_PATH:}
+      public-paths: ${KINGDOM_TAVERN_PUBLIC_PATHS:}
+   
