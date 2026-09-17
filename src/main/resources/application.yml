@@ -55,8 +55,8 @@ notification:
             (event.flightView.metadata.militaryAircraft ? 'Y es un avion que lleva soldados. ' : '') +
             'Es de la aerolínea ' + (event.flightView.info?.airline?.name ?: 'desconocida') + '. ' +
             'El modelo del avion es ' + (event.flightView.aircraft?.model ?: 'desconocido') + '. ' +
-            'Va desde ' + (event.flightView.origin?.city ?:  'un origen desconocido. ') +
-            'Hacia ' + (event.flightView.destination?.city ?: 'un destino desconocido. ')
+            'Va desde ' + (event.flightView.origin?.city ?:  'un origen desconocido') + '. ' +
+            'Hacia ' + (event.flightView.destination?.city ?: 'un destino desconocido') + '. ' 
 
 
 cctv:
