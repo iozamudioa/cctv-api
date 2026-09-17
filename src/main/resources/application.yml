@@ -20,6 +20,15 @@ notification:
           imageUrl: event.imageUrl
           createdAt: event.createdAt.toString()
           uuid: id
+      notification_alexa:
+        type: http
+        enabled: true
+        method: POST
+        uri: http://192.168.68.101:8123/api/webhook/notify_via_alexa
+        payload:
+          alexa: "{'sala'}"
+          message: >- 
+            "Movimiento detectado en saloncito."
     flight-detected:
       local:
         type: http
