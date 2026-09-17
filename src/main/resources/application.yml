@@ -22,7 +22,7 @@ notification:
           uuid: id
       notification_alexa:
         type: http
-        enabled: true
+        enabled: false
         method: POST
         uri: http://192.168.68.101:8123/api/webhook/notify_via_alexa
         payload:
