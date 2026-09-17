@@ -26,7 +26,7 @@ notification:
         method: POST
         uri: http://192.168.68.101:8123/api/webhook/notify_via_alexa
         payload:
-          alexa: "{'sala'}"
+          alexas: "{'sala'}"
           message: >- 
             "Movimiento detectado en saloncito."
     flight-detected:
@@ -57,7 +57,7 @@ notification:
         method: POST
         uri: http://192.168.68.101:8123/api/webhook/notify_via_alexa
         payload:
-          alexa: "{'sala', 'arriba'}"
+          alexas: "{'sala', 'arriba'}"
           message: >-
             'Torre de control Londres 18. ' +
             'Se ha detectado un ' + (event.flightView.metadata.heavyAircraft ? 'avion pesado. ¡Es posible que escuchen los motores!. ' : 'avion cerca de casa. ') +
