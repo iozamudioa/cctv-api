@@ -42,6 +42,14 @@ notification:
           times: event.flightView.times
           metadata: event.flightView.metadata
           displayTime: event.flightView.displayTime
+      notification_alexa:
+        type: http
+        enabled: true
+        method: POST
+        uri: http://192.168.68.101:8123/api/webhook/notify_via_alexa
+        payload:
+          alexa: sala
+          message: "Atencion pequeñas capitanas - Se ha detectado un vuelo es de la aerolínea $event.flightView.info.airline.name"
 
 cctv:
   public-url: https://cctv.ioza.dev
