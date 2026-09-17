@@ -51,8 +51,8 @@ notification:
           alexa: "'sala'"
           message: >-
             'Torre de control Londres 18. ' +
-            'Se ha detectado un ' + (event.metadata.heavyAircraft ? 'avion pesado. ¡Es posible que escuchen los motores!. ' : 'avion cerca de casa. ') +
-            (event.metadata.militaryAircraft ? 'Y es un avion que lleva soldados. ' : '') +
+            'Se ha detectado un ' + (event.flightView.metadata.heavyAircraft ? 'avion pesado. ¡Es posible que escuchen los motores!. ' : 'avion cerca de casa. ') +
+            (event.flightView.metadata.militaryAircraft ? 'Y es un avion que lleva soldados. ' : '') +
             'Es de la aerolínea ' + event.flightView.info.airline.name + '. ' +
             'El modelo del avion es ' + event.flightView.aircraft.model + '. ' +
             'Va desde ' + (event.flightView.origin.city ?  event.flightView.origin.city + '. ' : 'origen desconocido. ') +

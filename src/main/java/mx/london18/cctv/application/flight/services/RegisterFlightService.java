@@ -1,6 +1,7 @@
 package mx.london18.cctv.application.flight.services;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
@@ -41,11 +42,23 @@ public class RegisterFlightService implements RegisterFlightUseCase {
 
                 Optional<Flight> flightSaved = flightRepositoryPort.getFlightById(id);
 
-                if (flightSaved.isPresent()) {
-                        return flightMapper.toView(flightSaved.get());
-                }
-
                 Instant now = Instant.now();
+
+                if (flightSaved.isPresent()) {
+
+                        FlightView flightView = flightMapper.toView(flightSaved.get());
+
+                        Instant detectedAt = flightView.metadata().detectedAt();
+
+                        if (!detectedAt.isAfter(now.minus(1, ChronoUnit.MINUTES))) {
+
+                                notificationPublisher.publish(new Notification(
+                                                FLIGHT_DETECTED_NOTIFICATION_TYPE,
+                                                new FlightRegisteredEvent(flightView)));
+                        }
+
+                        return flightView;
+                }
 
                 Metadata metadata = buildMetadata(command, now);
 
