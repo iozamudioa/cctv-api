@@ -19,6 +19,7 @@ import mx.london18.cctv.application.notification.ports.out.NotificationPublisher
 import mx.london18.cctv.domain.model.Flight;
 import mx.london18.cctv.domain.model.flight.Aircraft;
 import mx.london18.cctv.domain.model.flight.AircraftPhoto;
+import mx.london18.cctv.domain.model.flight.Airline;
 import mx.london18.cctv.domain.model.flight.Metadata;
 
 @Service
@@ -90,10 +91,13 @@ public class RegisterFlightService implements RegisterFlightUseCase {
                 boolean americaAircraft = properties.americaAircraftRegistrations()
                                 .contains(command.aircraft().registration());
 
-                boolean militaryAircraft = (command.info().callsign() != null
-                                && command.info().callsign().startsWith("FAM"))
-                                || (command.info().airline() != null && command.info().airline()
-                                                .name().contains("Air Force"))
+                String callsign = command.info().callsign();
+
+                Airline airline = command.info().airline();
+
+                boolean militaryAircraft = (callsign != null && callsign.startsWith("FAM"))
+                                || (airline != null && airline.name() != null
+                                                && airline.name().contains("Air Force"))
                                 || (properties.militaryAircraftCodes() != null
                                                 && properties.militaryAircraftCodes().contains(
                                                                 command.aircraft().code()));
