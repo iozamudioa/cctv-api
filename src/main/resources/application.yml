@@ -52,9 +52,9 @@ notification:
           message: >-
             'Torre de control Londres 18.' +
             'Se ha detectado un avion cerca de casa. ' +
-            'Es de la aerolínea ' + event.flightView.info.airline.name + '.'
-            'El modelo del avion es ' + event.flightView.aircraft.model + '.'
-            'Va desde '+ event.flightView.origin.city + '.'
+            'Es de la aerolínea ' + event.flightView.info.airline.name + '.' +
+            'El modelo del avion es ' + event.flightView.aircraft.model + '.' +
+            'Va desde '+ event.flightView.origin.city + '.' +
             'Hacia ' + event.flightView.destination.city + '.'
 
 
