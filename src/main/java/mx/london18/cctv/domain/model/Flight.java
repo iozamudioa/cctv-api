@@ -47,5 +47,11 @@ public record Flight(
                                 command.destination(), command.times(), metadata);
         }
 
+        public Flight setMetadata(Flight flight, Metadata metadata) {
+                return new Flight(flight.id(), flight.createdAt(), flight.updatedAt(),
+                                flight.version(), flight.tracking(), flight.info(),
+                                flight.aircraft(), flight.position(), flight.origin(),
+                                flight.destination(), flight.times(), metadata);
+        }
 
 }

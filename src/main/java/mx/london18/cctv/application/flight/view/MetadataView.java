@@ -4,16 +4,20 @@ import java.time.Instant;
 
 public record MetadataView(
 
-                Boolean heavyAircraft,
+        Boolean heavyAircraft,
 
-                Boolean americaAircraft,
+        Boolean americaAircraft,
 
-                Boolean militaryAircraft,
+        Boolean militaryAircraft,
 
-                Integer speedKmh,
+        Integer speedKmh,
 
-                Integer altitudeMts,
+        Integer altitudeMts,
 
-                Instant detectedAt) {
+        Instant detectedAt,
+
+        Instant lastDetectedAt
+
+) {
 
 }

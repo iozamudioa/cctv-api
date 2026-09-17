@@ -4,16 +4,26 @@ import java.time.Instant;
 
 public record Metadata(
 
-                Boolean heavyAircraft,
+        Boolean heavyAircraft,
 
-                Boolean americaAircraft,
+        Boolean americaAircraft,
 
-                Boolean militaryAircraft,
+        Boolean militaryAircraft,
 
-                Integer speedKmh,
+        Integer speedKmh,
 
-                Integer altitudeMts,
+        Integer altitudeMts,
 
-                Instant detectedAt) {
+        Instant detectedAt,
+
+        Instant lastDetectedAt
+
+) {
+
+    public Metadata setLastDetectedAt(Metadata metadata, Instant lastDetectedAt) {
+        return new Metadata(metadata.heavyAircraft(), metadata.americaAircraft(),
+                metadata.militaryAircraft(), metadata.speedKmh(), metadata.altitudeMts(),
+                metadata.detectedAt(), lastDetectedAt);
+    }
 
 }

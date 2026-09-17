@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import mx.london18.cctv.adapters.out.persistence.mongo.document.FlightDocument;
 import mx.london18.cctv.adapters.out.persistence.mongo.mapper.FlightMongoMapper;
 import mx.london18.cctv.adapters.out.persistence.mongo.repository.FlightMongoRepository;
@@ -18,6 +19,7 @@ import mx.london18.cctv.domain.model.Flight;
 
 @RequiredArgsConstructor
 @Component
+@Slf4j
 public class FlightPersistenceAdapter implements FlightRepositoryPort {
 
     private final FlightMongoRepository flightMongoRepository;
@@ -31,7 +33,7 @@ public class FlightPersistenceAdapter implements FlightRepositoryPort {
 
     @Override
     public Optional<Flight> getLatestFlight() {
-        return flightMongoRepository.findTopByOrderByCreatedAtDesc()
+        return flightMongoRepository.findFirstByOrderByMetadata_LastDetectedAtDesc()
                 .map(flightMongoMapper::toDomain);
     }
 
@@ -48,6 +50,8 @@ public class FlightPersistenceAdapter implements FlightRepositoryPort {
             ZoneId zone = ZoneId.systemDefault();
             Instant from = date.atStartOfDay(zone).toInstant();
             Instant to = date.plusDays(1).atStartOfDay(zone).toInstant();
+
+            log.info("Searching flights from {} to {}", from, to);
 
             result = flightMongoRepository.findByCreatedAtBetween(from, to, PageRequest.of(page,
                     size, Sort.by(Sort.Direction.DESC, FlightDocument::createdAt)));

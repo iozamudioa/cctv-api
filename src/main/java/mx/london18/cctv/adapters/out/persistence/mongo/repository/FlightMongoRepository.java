@@ -9,7 +9,7 @@ import mx.london18.cctv.adapters.out.persistence.mongo.document.FlightDocument;
 
 public interface FlightMongoRepository extends MongoRepository<FlightDocument, String> {
 
-    Optional<FlightDocument> findTopByOrderByCreatedAtDesc();
+    Optional<FlightDocument> findFirstByOrderByMetadata_LastDetectedAtDesc();
 
     Page<FlightDocument> findAllByOrderByCreatedAtDesc(Pageable pageable);
 

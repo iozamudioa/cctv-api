@@ -48,14 +48,13 @@ public class RegisterFlightService implements RegisterFlightUseCase {
                 if (flightSaved.isPresent()) {
 
                         FlightView flightView = flightMapper.toView(flightSaved.get());
-
-                        Instant detectedAt = flightView.metadata().detectedAt();
-
+                        Instant detectedAt = flightView.metadata().lastDetectedAt();
                         if (!detectedAt.isAfter(now.minus(1, ChronoUnit.MINUTES))) {
 
-                                notificationPublisher.publish(new Notification(
-                                                FLIGHT_DETECTED_NOTIFICATION_TYPE,
-                                                new FlightRegisteredEvent(flightView)));
+                                Flight flight = flightSaved.get();
+                                flight = flight.setMetadata(flight, flight.metadata()
+                                                .setLastDetectedAt(flight.metadata(), now));
+                                flightView = saveAndSend(flight);
                         }
 
                         return flightView;
@@ -71,15 +70,17 @@ public class RegisterFlightService implements RegisterFlightUseCase {
                 Flight flight = new Flight(id, now, now, properties.version(), command, aircraft,
                                 metadata);
 
+                return saveAndSend(flight);
+
+        }
+
+        private FlightView saveAndSend(Flight flight) {
                 Flight savedFlight = flightRepositoryPort.saveFlight(flight);
-
                 FlightView flightView = flightMapper.toView(savedFlight);
-
                 notificationPublisher.publish(new Notification(FLIGHT_DETECTED_NOTIFICATION_TYPE,
                                 new FlightRegisteredEvent(flightView)));
 
                 return flightView;
-
         }
 
 
@@ -107,7 +108,7 @@ public class RegisterFlightService implements RegisterFlightUseCase {
                 Integer altitudeMts = Utility.altitudeInMeters(command.position().altitude());
 
                 return new Metadata(heavyAircraft, americaAircraft, militaryAircraft, speedKmh,
-                                altitudeMts, detectedAt);
+                                altitudeMts, detectedAt, detectedAt);
         }
 
 
