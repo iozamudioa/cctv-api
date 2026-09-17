@@ -49,7 +49,14 @@ notification:
         uri: http://192.168.68.101:8123/api/webhook/notify_via_alexa
         payload:
           alexa: "'sala'"
-          message: "'Atencion pequeñas capitanas - Se ha detectado un vuelo'"
+          message: >-
+            'Torre de control Londres 18.' +
+            'Se ha detectado un avion cerca de casa. ' +
+            'Es de la aerolínea ' + event.flightView.info.airline.name + '.'
+            'El modelo del avion es ' + event.flightView.aircraft.model + '.'
+            'Va desde '+ event.flightView.origin.city + '.'
+            'Hacia ' + event.flightView.destination.city + '.'
+
 
 cctv:
   public-url: https://cctv.ioza.dev
