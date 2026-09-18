@@ -64,6 +64,17 @@
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!--
+		<dependency>
+			<groupId>dev.ioza.kingdom</groupId>
+			<artifactId>kingdom-tavern-emissary</artifactId>
+			<version>0.0.1-SNAPSHOT</version>
+		</dependency>
+-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-aspectj</artifactId>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -118,5 +129,18 @@
 			</plugin>
 		</plugins>
 	</build>
+
+
+	<distributionManagement>
+		<repository>
+			<id>kingdom-releases</id>
+			<url>https://nexus.ioza.dev/repository/kingdom-releases/</url>
+		</repository>
+
+		<snapshotRepository>
+			<id>kingdom-snapshots</id>
+			<url>https://nexus.ioza.dev/repository/kingdom-snapshots/</url>
+		</snapshotRepository>
+	</distributionManagement>
 
 </project>

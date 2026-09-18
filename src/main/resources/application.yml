@@ -22,7 +22,8 @@ notification:
           uuid: id
       notification_alexa:
         type: http
-        enabled: false
+        enabled: true
+        schedule: "MON-FRI 09:00-20:00; SAT-SUN 11:00-20:00"
         method: POST
         uri: http://192.168.68.101:8123/api/webhook/notify_via_alexa
         payload:
@@ -30,13 +31,6 @@ notification:
           message: >- 
             "Movimiento detectado en saloncito."
     flight-detected:
-      local:
-        type: http
-        enabled: false
-        method: POST
-        uri: http://localhost:8080/api/flights/debug
-        payload: 
-          id: event.flightView.id
       websocket:
         type: websocket
         enabled: true
@@ -53,6 +47,7 @@ notification:
           displayTime: event.flightView.displayTime
       notification_alexa:
         type: http
+        schedule: "MON-FRI 09:00-20:00; SAT-SUN 11:00-20:00"
         enabled: true
         method: POST
         uri: http://192.168.68.101:8123/api/webhook/notify_via_alexa
@@ -60,12 +55,13 @@ notification:
           alexas: "{'sala', 'arriba'}"
           message: >-
             'Torre de control Londres 18. ' +
-            'Se ha detectado un ' + (event.flightView.metadata.heavyAircraft ? 'avion pesado. ¡Es posible que escuchen los motores!. ' : 'avion cerca de casa. ') +
+            (event.flightView.metadata.americaAircraft ? 'Se ha detectado el avión de las poderosas aguilas del america. ' : '') +
+            (event.flightView.metadata.heavyAircraft ? 'Se ha detectado un avion pesado. ¡Es posible que escuchen los motores!. ' : 'Se ha detectado un avion cerca de casa. ') +
             (event.flightView.metadata.militaryAircraft ? 'Y es un avion que lleva soldados. ' : '') +
-            'Es de la aerolínea ' + (event.flightView.info?.airline?.name ?: 'desconocida') + '. ' +
-            'El modelo del avion es ' + (event.flightView.aircraft?.model ?: 'desconocido') + '. ' +
-            'Va desde ' + (event.flightView.origin?.city ?:  'un origen desconocido') + '. ' +
-            'Hacia ' + (event.flightView.destination?.city ?: 'un destino desconocido') + '. ' 
+            'Es de la aerolínea ' + (event.flightView.info?.airline?.name ?: 'desconocida. ') +  
+            'El modelo del avion es ' + (event.flightView.aircraft?.model ?: 'desconocido. ') + 
+            'Va desde ' + (event.flightView.origin?.city ?:  'un origen desconocido. ') +
+            'Hacia ' + (event.flightView.destination?.city ?: 'un destino desconocido. ')
 
 
 cctv:

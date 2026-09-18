@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import lombok.extern.slf4j.Slf4j;
 import mx.london18.cctv.adapters.out.notification.config.NotificationProperties;
-import mx.london18.cctv.adapters.out.notification.constants.NotificationConfigurationKeys;
 import mx.london18.cctv.application.notification.model.Notification;
 import mx.london18.cctv.application.notification.ports.out.NotificationPublisher;
 
@@ -43,8 +42,7 @@ public class NotificationDispatcher implements NotificationPublisher {
             return;
         }
 
-        configuredChannels.entrySet().stream().filter(entry -> isEnabled(entry.getValue()))
-                .forEach(entry -> dispatch(entry, notification));
+        configuredChannels.entrySet().stream().forEach(entry -> dispatch(entry, notification));
     }
 
     private void dispatch(Map.Entry<String, Map<String, Object>> entry, Notification notification) {
@@ -67,10 +65,6 @@ public class NotificationDispatcher implements NotificationPublisher {
         }
 
         executor.execute(() -> publishToChannel(channelName, channel, notification, configuration));
-    }
-
-    private boolean isEnabled(Map<String, Object> configuration) {
-        return Boolean.TRUE.equals(configuration.get(NotificationConfigurationKeys.ENABLED));
     }
 
     private void publishToChannel(String channelName, ChannelAdapter channel,
