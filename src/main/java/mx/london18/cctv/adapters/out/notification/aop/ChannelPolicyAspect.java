@@ -43,7 +43,7 @@ public class ChannelPolicyAspect {
 
             if (!policy.allow(channelName, notification, configuration)) {
 
-                log.debug("Channel '{}' blocked by policy {}", channelName,
+                log.info("Channel '{}' blocked by policy {}", channelName,
                         policy.getClass().getSimpleName());
 
                 return null;
