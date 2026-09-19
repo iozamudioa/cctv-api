@@ -26,7 +26,6 @@ import mx.london18.cctv.application.flight.ports.in.GetLatestFlightUseCase;
 import mx.london18.cctv.application.flight.ports.in.RegisterFlightUseCase;
 import mx.london18.cctv.application.flight.view.FlightView;
 import mx.london18.cctv.application.shared.PageResult;
-import tools.jackson.databind.ObjectMapper;
 
 @RestController
 @RequestMapping("/api/flights")
@@ -39,7 +38,6 @@ public class FlightController {
         private final GetLatestFlightUseCase getLatestFlightService;
         private final GetFlightEventsUseCase getFlightEventsUseCase;
         private final PaginationResolver paginationResolver;
-        private final ObjectMapper objectMapper;
 
         @PostMapping("/{provider}")
         @ResponseStatus(HttpStatus.CREATED)
@@ -56,8 +54,6 @@ public class FlightController {
         public List<RegisterFlightResponse> registerFlight(@PathVariable String provider,
                         @RequestBody @NotEmpty List<RegisterFlightRequest> requests) {
 
-
-                log.info("Registrando {} vuelos.", requests.size());
                 List<RegisterFlightResponse> responses = requests.stream()
                                 .map(request -> new RegisterFlightResponse(registerFlightUseCase
                                                 .registerFlight(flightRestMapper.toCommand(provider,
@@ -72,12 +68,6 @@ public class FlightController {
         @PostMapping("/{provider}/debug")
         public void register(@PathVariable String provider, @RequestBody Object payload) {
 
-                if (payload instanceof List<?> list) {
-                        log.info("debug: size: {} content: {}", list.size(),
-                                        objectMapper.writeValueAsString(list));
-                } else {
-                        log.info("debug: content: {}", objectMapper.writeValueAsString(payload));
-                }
         }
 
         @GetMapping
