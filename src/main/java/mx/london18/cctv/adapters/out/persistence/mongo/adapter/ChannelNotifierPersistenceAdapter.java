@@ -1,6 +1,7 @@
 package mx.london18.cctv.adapters.out.persistence.mongo.adapter;
 
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
 import mx.london18.cctv.adapters.out.persistence.mongo.mapper.ChannelNotifierMongoMapper;
@@ -19,6 +20,16 @@ public class ChannelNotifierPersistenceAdapter implements ChannelNotifierReposit
     public List<ChannelNotifier> findAll() {
 
         return repository.findAll().stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public Optional<ChannelNotifier> findById(String id) {
+        return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public ChannelNotifier save(ChannelNotifier channelNotifier) {
+        return mapper.toDomain(repository.save(mapper.toEntity(channelNotifier)));
     }
 
 }

@@ -5,64 +5,6 @@ spring:
 server:
   port: 8080
 
-notification:
-  routes:
-    image-created:
-      home-assistant:
-        type: http 
-        enabled: true
-        method: POST
-        uri: http://192.168.68.101:8123/api/webhook/saloncito_motion
-        payload:
-          cameraCode: event.cameraCode
-          cameraName: event.cameraName
-          imageId: event.imageId
-          imageUrl: event.imageUrl
-          createdAt: event.createdAt.toString()
-          uuid: id
-      notification_alexa:
-        type: http
-        enabled: true
-        schedule: "FRI 20:00-23:59; SAT 00:00-01:00"
-        method: POST
-        uri: http://192.168.68.101:8123/api/webhook/notify_via_alexa
-        payload:
-          alexas: "{'sala'}"
-          message: >- 
-            "Movimiento detectado en saloncito."
-    flight-detected:
-      websocket:
-        type: websocket
-        enabled: true
-        topic: "'/topic/flight-detected'"
-        payload:
-          id: event.flightView.id
-          info: event.flightView.info
-          aircraft: event.flightView.aircraft
-          position: event.flightView.position
-          origin: event.flightView.origin
-          destination: event.flightView.destination
-          times: event.flightView.times
-          metadata: event.flightView.metadata
-          displayTime: event.flightView.displayTime
-      notification_alexa:
-        type: http
-        schedule: "MON-FRI 09:00-20:00; SAT-SUN 11:00-20:00"
-        enabled: true
-        method: POST
-        uri: http://192.168.68.101:8123/api/webhook/notify_via_alexa
-        payload:
-          alexas: "{'sala', 'arriba'}"
-          message: >-
-            'Torre de control Londres 18. ' +
-            (event.flightView.metadata.americaAircraft ? 'Se ha detectado el avión de las poderosas aguilas del america. ' : '') +
-            (event.flightView.metadata.heavyAircraft ? 'Se ha detectado un avion pesado. ¡Es posible que escuchen los motores!. ' : 'Se ha detectado un avion cerca de casa. ') +
-            (event.flightView.metadata.militaryAircraft ? 'Y es un avion que lleva soldados. ' : '') +
-            'Es de la aerolínea ' + (event.flightView.info?.airline?.name ?: 'desconocida') + ". " + 
-            'El modelo del avion es ' + (event.flightView.aircraft?.model ?: 'desconocido') + ". " +
-            'Va desde ' + (event.flightView.origin?.city ?:  'un origen desconocido') + ". " +
-            'Hacia ' + (event.flightView.destination?.city ?: 'un destino desconocido') + ". "
-
 
 cctv:
   public-url: https://cctv.ioza.dev

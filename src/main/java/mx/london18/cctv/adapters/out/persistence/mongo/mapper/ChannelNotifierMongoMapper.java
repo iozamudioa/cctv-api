@@ -13,4 +13,9 @@ public class ChannelNotifierMongoMapper {
                 document.payload());
     }
 
+    public ChannelNotifierDocument toEntity(ChannelNotifier domain) {
+        return new ChannelNotifierDocument(domain.id(), domain.notificationType(), domain.channel(),
+                domain.enabled(), domain.schedule(), domain.configuration(), domain.payload());
+    }
+
 }
