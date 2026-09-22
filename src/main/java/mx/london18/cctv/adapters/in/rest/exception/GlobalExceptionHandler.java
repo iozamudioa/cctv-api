@@ -12,6 +12,7 @@ import mx.london18.cctv.adapters.in.rest.response.ErrorResponse;
 import mx.london18.cctv.adapters.in.rest.response.ValidationError;
 import mx.london18.cctv.domain.exception.CameraNotFoundException;
 import mx.london18.cctv.domain.exception.FlightNotFoundException;
+import mx.london18.cctv.domain.exception.InvalidNotifierExpressionException;
 
 @RestControllerAdvice
 @Slf4j
@@ -27,6 +28,13 @@ public class GlobalExceptionHandler {
     public ErrorResponse handleFlightNotFoundException(FlightNotFoundException ex,
             HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), null);
+    }
+
+    @ExceptionHandler(InvalidNotifierExpressionException.class)
+    public ErrorResponse handleInvalidSpel(InvalidNotifierExpressionException exception,
+            HttpServletRequest request) {
+
+        return error(HttpStatus.BAD_REQUEST, "INVALID_EXPRESSION", request.getRequestURI(), null);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -3,6 +3,7 @@ package mx.london18.cctv.application.properties.services;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
+import mx.london18.cctv.application.notification.ports.out.NotificationExpressionValidator;
 import mx.london18.cctv.application.properties.commands.SaveChannelNotifierCommand;
 import mx.london18.cctv.application.properties.ports.in.GetNotifierUseCase;
 import mx.london18.cctv.application.properties.ports.in.GetNotifiersUseCase;
@@ -20,6 +21,8 @@ public class ChannelNotifierConfigurationService implements SaveNotifierUseCase,
     private final ChannelNotifierRepositoryPort notifierRepositoryPort;
 
     private final ReloadChannelNotifiersUseCase reloadNotifiersUseCase;
+
+    private final NotificationExpressionValidator expressionValidator;
 
     @Override
     public List<ChannelNotifier> findAll() {
@@ -49,11 +52,16 @@ public class ChannelNotifierConfigurationService implements SaveNotifierUseCase,
 
     @Override
     public ChannelNotifier save(SaveChannelNotifierCommand command) {
+
+        expressionValidator.validate(command.notificationType(), command.payload());
+
         ChannelNotifier notifier = new ChannelNotifier(command.id(), command.notificationType(),
                 command.channel(), command.enabled(), command.schedule(), command.configuration(),
                 command.payload());
         ChannelNotifier saved = notifierRepositoryPort.save(notifier);
+
         reloadNotifiersUseCase.reload();
+
         return saved;
     }
 
