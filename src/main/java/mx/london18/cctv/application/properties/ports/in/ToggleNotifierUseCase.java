@@ -1,9 +1,9 @@
 package mx.london18.cctv.application.properties.ports.in;
 
-import mx.london18.cctv.domain.model.properties.ChannelNotifier;
+import mx.london18.cctv.domain.model.configuration.Notifier;
 
 public interface ToggleNotifierUseCase {
 
-    ChannelNotifier setEnabled(String id, Boolean enabled);
+    Notifier setEnabled(String id, Boolean enabled);
 
 }

@@ -23,14 +23,12 @@ public class SpelNotificationTemplateEngine implements NotificationTemplateEngin
     public Object render(Notification notification, Object template) {
 
         if (template == null) {
-            log.info("No template provided, returning notification as is");
-            return notification;
+            return null;
         }
 
         StandardEvaluationContext context = new StandardEvaluationContext(notification);
 
         return renderValue(template, context);
-
     }
 
     @Override
