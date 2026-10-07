@@ -6,6 +6,6 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document("presence_events")
 public record PresenceDocument(@Id String id, String person, String type, LocalDateTime occurredAt,
-        String source) {
+        String source, String zone) {
 
 }

@@ -11,12 +11,12 @@ public class PresenceMongoMapper {
 
     public PresenceDocument toDocument(Presence presence) {
         return new PresenceDocument(null, presence.person(), presence.type().name(),
-                presence.occurredAt(), presence.source());
+                presence.occurredAt(), presence.source(), presence.zone());
     }
 
     public Presence toDomain(PresenceDocument document) {
         return new Presence(document.person(), document.source(),
-                PresenceType.valueOf(document.type()), document.occurredAt());
+                PresenceType.valueOf(document.type()), document.occurredAt(), document.zone());
     }
 
 }

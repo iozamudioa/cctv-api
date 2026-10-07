@@ -40,8 +40,8 @@ public class CreatePresenceService implements CreatePresenceUseCase {
                     .map(previous -> Duration.between(previous.occurredAt(), now)).orElse(null);
         }
 
-        Presence savedPresence = presenceRepositoryPort
-                .save(new Presence(command.person(), command.source(), presenceType, now));
+        Presence savedPresence = presenceRepositoryPort.save(new Presence(command.person(),
+                command.source(), presenceType, now, command.zone()));
 
         PresenceView presenceView = new PresenceView(savedPresence, duration);
 
