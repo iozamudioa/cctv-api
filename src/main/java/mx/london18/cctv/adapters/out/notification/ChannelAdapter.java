@@ -6,6 +6,6 @@ public interface ChannelAdapter {
 
     String type();
 
-    void publish(Delivery delivery);
+    void send(Delivery delivery);
 
 }

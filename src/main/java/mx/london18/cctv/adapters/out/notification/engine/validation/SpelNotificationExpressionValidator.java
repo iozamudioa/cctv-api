@@ -26,7 +26,7 @@ public class SpelNotificationExpressionValidator implements NotificationExpressi
 
         Class<? extends NotificationEvent> eventType = eventTypeRegistry.get(notificationType);
         NotificationEvent dummyEvent = Instancio.create(eventType);
-        Notification dummyNotification = new Notification(notificationType, dummyEvent);
+        Notification dummyNotification = new Notification(dummyEvent);
 
         try {
             templateEngine.render(dummyNotification, payload);

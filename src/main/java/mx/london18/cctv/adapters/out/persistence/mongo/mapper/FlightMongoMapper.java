@@ -11,11 +11,11 @@ import mx.london18.cctv.adapters.out.persistence.mongo.document.flight.FlightMet
 import mx.london18.cctv.adapters.out.persistence.mongo.document.flight.FlightTimesDocument;
 import mx.london18.cctv.adapters.out.persistence.mongo.document.flight.PositionDocument;
 import mx.london18.cctv.adapters.out.persistence.mongo.document.flight.TrackingDocument;
-import mx.london18.cctv.domain.model.Flight;
 import mx.london18.cctv.domain.model.flight.Aircraft;
 import mx.london18.cctv.domain.model.flight.AircraftPhoto;
 import mx.london18.cctv.domain.model.flight.Airline;
 import mx.london18.cctv.domain.model.flight.Airport;
+import mx.london18.cctv.domain.model.flight.Flight;
 import mx.london18.cctv.domain.model.flight.Info;
 import mx.london18.cctv.domain.model.flight.Metadata;
 import mx.london18.cctv.domain.model.flight.Position;

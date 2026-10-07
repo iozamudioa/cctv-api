@@ -26,7 +26,7 @@ public class SaveImageService implements SaveImageUseCase {
     private final CameraRepositoryPort cameraRepositoryPort;
     private final CctvProperties cctvProperties;
 
-    private final String IMAGE_CREATED_NOTIFICATION_TYPE = "image-created";
+    // private final String IMAGE_CREATED_NOTIFICATION_TYPE = "image-created";
     private final NotificationPublisher notificationPublisher;
 
     @Override
@@ -46,7 +46,7 @@ public class SaveImageService implements SaveImageUseCase {
         ImageCreatedEvent event = new ImageCreatedEvent(camera.code(), camera.name(), image.id(),
                 imageUrl(image), image.createdAt().toString());
 
-        notificationPublisher.publish(new Notification(IMAGE_CREATED_NOTIFICATION_TYPE, event));
+        notificationPublisher.publish(new Notification(event));
         return image;
     }
 

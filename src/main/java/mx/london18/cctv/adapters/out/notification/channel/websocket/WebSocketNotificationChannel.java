@@ -23,7 +23,7 @@ public class WebSocketNotificationChannel implements ChannelAdapter {
     }
 
     @Override
-    public void publish(Delivery delivery) {
+    public void send(Delivery delivery) {
 
         String topic = (String) delivery.configuration().get(NotificationConfigurationKeys.TOPIC);
 
@@ -33,8 +33,8 @@ public class WebSocketNotificationChannel implements ChannelAdapter {
 
         Object payload = delivery.payload();
 
-        log.info("Broadcasting notification '{} - {} -> {}' to topic '{}'",
-                delivery.integrationId(), delivery.notifierId(), CHANNEL_ID, topic);
+        log.info("Broadcasting notification '{} -> {}' to topic '{}'", delivery.integrationId(),
+                CHANNEL_ID, topic);
 
         messagingTemplate.convertAndSend(topic, payload);
 

@@ -9,7 +9,7 @@ import mx.london18.cctv.application.flight.mapper.FlightViewMapper;
 import mx.london18.cctv.application.flight.ports.in.GetFlightEventsUseCase;
 import mx.london18.cctv.application.flight.view.FlightView;
 import mx.london18.cctv.application.shared.PageResult;
-import mx.london18.cctv.domain.model.Flight;
+import mx.london18.cctv.domain.model.flight.Flight;
 
 @RequiredArgsConstructor
 @Service

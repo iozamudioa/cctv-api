@@ -15,7 +15,7 @@ import mx.london18.cctv.adapters.out.persistence.mongo.mapper.FlightMongoMapper;
 import mx.london18.cctv.adapters.out.persistence.mongo.repository.FlightMongoRepository;
 import mx.london18.cctv.application.flight.ports.out.FlightRepositoryPort;
 import mx.london18.cctv.application.shared.PageResult;
-import mx.london18.cctv.domain.model.Flight;
+import mx.london18.cctv.domain.model.flight.Flight;
 
 @RequiredArgsConstructor
 @Component

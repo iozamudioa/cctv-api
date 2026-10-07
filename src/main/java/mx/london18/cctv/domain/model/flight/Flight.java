@@ -1,14 +1,7 @@
-package mx.london18.cctv.domain.model;
+package mx.london18.cctv.domain.model.flight;
 
 import java.time.Instant;
 import mx.london18.cctv.application.flight.command.RegisterFlightCommand;
-import mx.london18.cctv.domain.model.flight.Aircraft;
-import mx.london18.cctv.domain.model.flight.Airport;
-import mx.london18.cctv.domain.model.flight.Info;
-import mx.london18.cctv.domain.model.flight.Metadata;
-import mx.london18.cctv.domain.model.flight.Position;
-import mx.london18.cctv.domain.model.flight.Times;
-import mx.london18.cctv.domain.model.flight.Tracking;
 
 public record Flight(
 

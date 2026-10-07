@@ -31,12 +31,11 @@ public class HttpNotificationChannel implements ChannelAdapter {
 
     @SuppressWarnings("unchecked")
     @Override
-    public void publish(Delivery delivery) {
+    public void send(Delivery delivery) {
 
-        // String channelName, Notification notification,
         Map<String, Object> configuration = delivery.configuration();
 
-        log.info("Publishing '{} - {} -> {}' through http", delivery.notifierId(),
+        log.info("Publishing '{} -> {}' through http", delivery.integrationId(),
                 delivery.channel());
 
         String uri = (String) configuration.get(NotificationConfigurationKeys.URI);

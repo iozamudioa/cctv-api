@@ -18,7 +18,7 @@ public class LogNotificationChannel implements ChannelAdapter {
     }
 
     @Override
-    public void publish(Delivery delivery) {
+    public void send(Delivery delivery) {
 
         Object configuredPayload =
                 delivery.configuration().get(NotificationConfigurationKeys.PAYLOAD);

@@ -16,10 +16,10 @@ import mx.london18.cctv.application.flight.ports.out.FlightRepositoryPort;
 import mx.london18.cctv.application.flight.view.FlightView;
 import mx.london18.cctv.application.notification.model.Notification;
 import mx.london18.cctv.application.notification.ports.out.NotificationPublisher;
-import mx.london18.cctv.domain.model.Flight;
 import mx.london18.cctv.domain.model.flight.Aircraft;
 import mx.london18.cctv.domain.model.flight.AircraftPhoto;
 import mx.london18.cctv.domain.model.flight.Airline;
+import mx.london18.cctv.domain.model.flight.Flight;
 import mx.london18.cctv.domain.model.flight.Metadata;
 
 @Service
@@ -27,7 +27,7 @@ import mx.london18.cctv.domain.model.flight.Metadata;
 public class RegisterFlightService implements RegisterFlightUseCase {
 
         private final FlightRepositoryPort flightRepositoryPort;
-        private final String FLIGHT_DETECTED_NOTIFICATION_TYPE = "flight-detected";
+        // private final String FLIGHT_DETECTED_NOTIFICATION_TYPE = "flight-detected";
         private final NotificationPublisher notificationPublisher;
         private final FlightProperties properties;
         private final ResolveAircraftPhotoUseCase resolveAircraftPhotoUseCase;
@@ -77,8 +77,8 @@ public class RegisterFlightService implements RegisterFlightUseCase {
         private FlightView saveAndSend(Flight flight) {
                 Flight savedFlight = flightRepositoryPort.saveFlight(flight);
                 FlightView flightView = flightMapper.toView(savedFlight);
-                notificationPublisher.publish(new Notification(FLIGHT_DETECTED_NOTIFICATION_TYPE,
-                                new FlightRegisteredEvent(flightView)));
+                notificationPublisher
+                                .publish(new Notification(new FlightRegisteredEvent(flightView)));
 
                 return flightView;
         }
