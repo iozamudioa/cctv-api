@@ -1,5 +1,6 @@
 package mx.london18.cctv.domain.model.presence;
 
+import org.springframework.util.StringUtils;
 import lombok.Getter;
 
 public enum PresenceType {
@@ -15,8 +16,13 @@ public enum PresenceType {
     }
 
     public static PresenceType fromDescription(String description) {
+
+        if (!StringUtils.hasText(description)) {
+            return UNKNOWN;
+        }
+
         for (PresenceType type : PresenceType.values()) {
-            if (type.getDescription().equals(description)) {
+            if (type.getDescription().equalsIgnoreCase(description.trim())) {
                 return type;
             }
         }
