@@ -11,9 +11,20 @@ public record PresenceView(Presence presence, Duration duration) {
             return "";
         }
 
+        long weeks = duration.toDays() / 7;
+        long days = duration.toDays();
         long hours = duration.toHours();
         long minutes = duration.toMinutesPart();
         long seconds = duration.toSecondsPart();
+
+        if (weeks > 0) {
+            return "%d semanas, %d días, %d horas y %d minutos".formatted(weeks, days % 7, hours,
+                    minutes);
+        }
+
+        if (days > 0) {
+            return "%d días, %d horas y %d minutos".formatted(days, hours, minutes);
+        }
 
         if (hours > 0) {
             return "%d horas y %d minutos".formatted(hours, minutes);
