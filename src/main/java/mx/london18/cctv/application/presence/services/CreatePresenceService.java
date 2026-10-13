@@ -34,11 +34,17 @@ public class CreatePresenceService implements CreatePresenceUseCase {
 
         Duration duration = null;
 
-        if (presenceType == PresenceType.WIFI_CONNECTED) {
-            duration = presenceRepositoryPort
-                    .findLatestByPersonAndType(command.person(), PresenceType.WIFI_DISCONNECTED)
-                    .map(previous -> Duration.between(previous.occurredAt(), now)).orElse(null);
-        }
+        PresenceType previousType = switch (presenceType) {
+            case RADAR_ENTER -> PresenceType.RADAR_EXIT;
+            case RADAR_EXIT -> PresenceType.RADAR_ENTER;
+            case WIFI_CONNECTED -> PresenceType.WIFI_DISCONNECTED;
+            case WIFI_DISCONNECTED -> PresenceType.WIFI_CONNECTED;
+            default -> throw new IllegalArgumentException("Unexpected value: " + presenceType);
+        };
+
+        duration = presenceRepositoryPort
+                .findLatestByPersonAndTypeAndZone(command.person(), previousType, command.zone())
+                .map(previous -> Duration.between(previous.occurredAt(), now)).orElse(null);
 
         Presence savedPresence = presenceRepositoryPort.save(new Presence(command.person(),
                 command.source(), presenceType, now, command.zone()));

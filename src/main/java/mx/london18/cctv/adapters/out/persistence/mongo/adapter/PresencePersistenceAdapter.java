@@ -22,9 +22,10 @@ public class PresencePersistenceAdapter implements PresenceRepositoryPort {
     }
 
     @Override
-    public Optional<Presence> findLatestByPersonAndType(String person, PresenceType type) {
+    public Optional<Presence> findLatestByPersonAndTypeAndZone(String person, PresenceType type,
+            String zone) {
         return presenceMongoRepository
-                .findTopByPersonAndTypeOrderByOccurredAtDesc(person, type.name())
+                .findTopByPersonAndTypeAndZoneOrderByOccurredAtDesc(person, type.name(), zone)
                 .map(mapper::toDomain);
     }
 

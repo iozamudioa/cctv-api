@@ -8,6 +8,7 @@ public interface PresenceRepositoryPort {
 
     Presence save(Presence presence);
 
-    Optional<Presence> findLatestByPersonAndType(String person, PresenceType type);
+    Optional<Presence> findLatestByPersonAndTypeAndZone(String person, PresenceType type,
+            String zone);
 
 }
