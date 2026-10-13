@@ -1,6 +1,8 @@
 package mx.london18.cctv.application.presence.view;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import mx.london18.cctv.domain.model.presence.Presence;
 
 
@@ -11,30 +13,42 @@ public record PresenceView(Presence presence, Duration duration) {
             return "";
         }
 
-        long weeks = duration.toDays() / 7;
-        long days = duration.toDays();
-        long hours = duration.toHours();
+        long totalDays = duration.toDays();
+        long weeks = totalDays / 7;
+        long days = totalDays % 7;
+        long hours = duration.toHoursPart();
         long minutes = duration.toMinutesPart();
         long seconds = duration.toSecondsPart();
 
+        List<String> parts = new ArrayList<>();
+
         if (weeks > 0) {
-            return "%d semanas, %d días, %d horas y %d minutos".formatted(weeks, days % 7, hours,
-                    minutes);
+            parts.add(formatUnit(weeks, "semana", "semanas"));
         }
-
         if (days > 0) {
-            return "%d días, %d horas y %d minutos".formatted(days, hours, minutes);
+            parts.add(formatUnit(days, "día", "días"));
         }
-
         if (hours > 0) {
-            return "%d horas y %d minutos".formatted(hours, minutes);
+            parts.add(formatUnit(hours, "hora", "horas"));
         }
-
         if (minutes > 0) {
-            return "%d minutos".formatted(minutes);
+            parts.add(formatUnit(minutes, "minuto", "minutos"));
         }
 
-        return "%d segundos".formatted(seconds);
+        if (parts.isEmpty()) {
+            parts.add(formatUnit(seconds, "segundo", "segundos"));
+        }
+
+        if (parts.size() == 1) {
+            return parts.get(0);
+        }
+
+        return String.join(", ", parts.subList(0, parts.size() - 1)) + " y "
+                + parts.get(parts.size() - 1);
+    }
+
+    private static String formatUnit(long value, String singular, String plural) {
+        return value + " " + (value == 1 ? singular : plural);
     }
 
 }
