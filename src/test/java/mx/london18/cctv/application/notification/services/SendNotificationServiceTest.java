@@ -43,23 +43,25 @@ class SendNotificationServiceTest {
     }
 
     @Test
-    void templateReplacesMessageWithRenderedMetadata() {
+    void templateEvaluatesSpelWithMetadataBeforeDispatch() {
+        String expression =
+                "'Hola ' + event.metadata['nombre'] + ', esta es la hora: ' + event.metadata['hora']";
+        Map<String, Object> metadata = Map.of("nombre", "Olda", "hora", "08:45");
         when(templates.findById("greeting")).thenReturn(Optional.of(
-                new NotificationTemplate("greeting", null,
-                        "Hola <<nombre>> esta es la hora: <<hora>>")));
-        when(renderer.interpolate("Hola <<nombre>> esta es la hora: <<hora>>",
-                Map.of("nombre", "Olda", "hora", "08:45")))
-                .thenReturn("Hola Olda esta es la hora: 08:45");
+                new NotificationTemplate("greeting", null, expression)));
+        when(renderer.render(expression, metadata))
+                .thenReturn("Hola Olda, esta es la hora: 08:45");
         when(registry.findById("telegram")).thenReturn(
                 new Integration("telegram", "http", Map.of("uri", "http://example.invalid")));
 
         service.send(new SendNotificationCommand("id-2", "homelab", "greeting",
-                null, null, Map.of("nombre", "Olda", "hora", "08:45"),
+                null, null, metadata,
                 List.of(new NotificationTarget("telegram", Map.of()))));
 
         ArgumentCaptor<Delivery> capture = ArgumentCaptor.forClass(Delivery.class);
         verify(sender).send(capture.capture());
-        assertEquals("Hola Olda esta es la hora: 08:45",
+        verify(renderer).render(expression, metadata);
+        assertEquals("Hola Olda, esta es la hora: 08:45",
                 ((Map<?, ?>) capture.getValue().payload()).get("message"));
     }
 

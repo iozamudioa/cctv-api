@@ -1,7 +1,7 @@
 package mx.london18.cctv.adapters.out.notification.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -11,31 +11,23 @@ class SpelNotificationTextRendererTest {
             new SpelNotificationTextRenderer(new SpelNotificationTemplateEngine());
 
     @Test
-    void resolvesSimplePlaceholdersFromMetadata() {
-        String result = renderer.interpolate(
-                "Hola <<nombre>> esta es la hora: <<hora>>",
+    void evaluatesSpelExpressionUsingMetadata() {
+        String result = renderer.render(
+                "'Hola ' + event.metadata['nombre'] + ', esta es la hora: ' + event.metadata['hora']",
                 Map.of("nombre", "Olda", "hora", "08:45"));
 
-        assertEquals("Hola Olda esta es la hora: 08:45", result);
+        assertEquals("Hola Olda, esta es la hora: 08:45", result);
     }
 
     @Test
-    void supportsExistingSpelInterpolation() {
-        String result = renderer.interpolate(
-                "Hola {{event.metadata['nombre']}}",
-                Map.of("nombre", "Olda"));
+    void evaluatesLiteralTitleWithSpel() {
+        String result = renderer.render("'Saludo de CCTV API'", Map.of());
 
-        assertEquals("Hola Olda", result);
+        assertEquals("Saludo de CCTV API", result);
     }
 
     @Test
-    void failsForMissingSimpleMetadata() {
-        assertThrows(IllegalArgumentException.class, () ->
-                renderer.interpolate("Hola <<nombre>>", Map.of()));
-    }
-
-    @Test
-    void leavesPlainMessageUntouched() {
-        assertEquals("Hola mundo", renderer.interpolate("Hola mundo", Map.of()));
+    void acceptsNullTitle() {
+        assertNull(renderer.render(null, Map.of()));
     }
 }

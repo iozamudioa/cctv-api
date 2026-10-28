@@ -72,8 +72,8 @@ public class SendNotificationService implements SendNotificationUseCase {
             NotificationTemplate template = templateRepository.findById(command.templateId())
                     .orElseThrow(() -> new NotificationTemplateNotFoundException(
                             command.templateId()));
-            title = textRenderer.interpolate(template.title(), metadata);
-            message = textRenderer.interpolate(template.message(), metadata);
+            title = textRenderer.render(template.title(), metadata);
+            message = textRenderer.render(template.message(), metadata);
         }
 
         if (message == null || message.isBlank()) {

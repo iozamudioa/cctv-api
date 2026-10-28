@@ -1,37 +1,41 @@
-# Notification Sender: plantillas y mensajes directos
+# Notification Sender: SpEL y mensajes directos
 
-El endpoint existente `POST /api/notifications/send` acepta ahora **dos modalidades**:
+`POST /api/notifications/send` tiene dos modalidades:
 
-- **Plain:** omitir `templateId` y enviar `message` literalmente; no se ejecuta SpEL.
-- **Template:** enviar `templateId` y un objeto `metadata`; se busca la plantilla en MongoDB y se renderiza con el motor SpEL existente.
+- **PLAIN**: sin `templateId`, envía `message` literalmente; SpEL no se evalúa.
+- **TEMPLATE**: con `templateId`, busca la plantilla en MongoDB, evalúa sus expresiones **SpEL** usando `metadata`, y envía el texto generado.
 
-La plantilla define el mensaje; `message` y `title` del request no sobreescriben el texto cuando existe `templateId`.
+La plantilla gobierna `title` y `message`; los valores del request no los sustituyen al usar `templateId`.
 
-## Preparar la plantilla de prueba
+## 1. Guardar la plantilla en MongoDB
 
-En la misma base de MongoDB que utiliza CCTV API:
+La colección es `config_notification_templates` (la misma base de datos de CCTV API).
 
 ```javascript
 db.config_notification_templates.updateOne(
   { _id: "telegram-greeting" },
-  { $set: {
-    title: null,
-    message: "Hola <<nombre>> este es la hora: <<hora>>"
-  } },
+  {
+    $set: {
+      title: null,
+      message: "'Hola ' + event.metadata['nombre'] + ', esta es la hora: ' + event.metadata['hora']"
+    }
+  },
   { upsert: true }
 )
 ```
 
-Los marcadores `<<nombre>>` y `<<hora>>` se traducen internamente al contexto `event.metadata` y se procesan reutilizando `SpelNotificationTemplateEngine.interpolate()`. También se admiten plantillas SpEL existentes con `{{event.metadata['nombre']}}`. Los valores se suministran como datos; no se evalúan como código.
+**Importante:** `message` es una expresión SpEL completa, **no** una cadena con `<<variables>>`. Los textos fijos dentro de la expresión llevan comillas simples, como en `'Hola '`. Si deseas un título fijo, utiliza una expresión literal, por ejemplo `title: "'Saludo'" `.
 
-## Enviar a Telegram mediante tu integración HTTP/Home Assistant existente
+Se reutiliza `SpelNotificationTemplateEngine.evaluate()`, con `Notification` como raíz del contexto. Los datos llegan por `event.metadata['nombre']` y `event.metadata['hora']`.
 
-Sustituye `ID_DE_TU_INTEGRACION_TELEGRAM` por el `id` **real** en `config_integrations` que ya funciona con Telegram.
+## 2. Enviar por la integración HTTP de Home Assistant → Telegram
+
+Conserva el header `X-Notification-Key` correspondiente a `NOTIFICATION_SENDER_API_KEY`, y sustituye `ID_DE_TU_INTEGRACION_TELEGRAM` por el id real ya configurado en `config_integrations`.
 
 ```http
 POST /api/notifications/send
 Content-Type: application/json
-X-Notification-Key: <NOTIFICATION_SENDER_API_KEY>
+X-Notification-Key: <tu-clave>
 ```
 
 ```json
@@ -51,22 +55,23 @@ X-Notification-Key: <NOTIFICATION_SENDER_API_KEY>
 }
 ```
 
-El contenido de `message` que se entrega en el payload será:
+El campo `message` del payload resultante será:
 
 ```text
-Hola Olda este es la hora: 08:45
+Hola Olda, esta es la hora: 08:45
 ```
 
-La API no consulta la hora del servidor; `hora` es el valor recibido en `metadata`.
+`hora` es el dato que aporta el cliente, no la hora calculada por el servidor.
 
-## Comportamiento y errores
+## Compatibilidad y alcance
 
-- Sin `templateId`, se exige `message` no vacío; el formato original del payload queda intacto.
-- Con `templateId`, `message` no es obligatorio.
+- Sin `templateId`, `message` sigue siendo obligatorio y se entrega literalmente, sin evaluar SpEL.
+- Con `templateId`, `message` del request es opcional y el mensaje sale de la plantilla.
+- No existe conversión de `<<nombre>>` ni sintaxis de reemplazo adicional.
 - Plantilla inexistente: HTTP 404.
-- Metadatos requeridos por marcadores simples que faltan: HTTP 400.
+- Sin mensaje en modo PLAIN: HTTP 400.
 - Integración inexistente: HTTP 400.
-- HTTP 202 significa solicitud aceptada para despacho asíncrono; no confirma entrega por Telegram.
-- La clave `NOTIFICATION_SENDER_API_KEY` sigue siendo obligatoria.
+- HTTP 202 significa aceptado para despacho asíncrono, no confirmación de recepción en Telegram.
+- Las plantillas se administran en MongoDB; aún no existe un CRUD para ellas.
 
-No se agregaron todavía canales Push, SMTP ni una API CRUD de plantillas: las plantillas se registran en MongoDB. El flujo de eventos, notifiers, AOP y SpEL existentes no cambia.
+Los eventos, notifiers y su mecanismo SpEL/AOP permanecen intactos.

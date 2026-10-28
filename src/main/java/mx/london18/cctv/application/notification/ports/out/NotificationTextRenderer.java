@@ -4,5 +4,5 @@ import java.util.Map;
 
 public interface NotificationTextRenderer {
 
-    String interpolate(String template, Map<String, Object> metadata);
+    String render(String expression, Map<String, Object> metadata);
 }
