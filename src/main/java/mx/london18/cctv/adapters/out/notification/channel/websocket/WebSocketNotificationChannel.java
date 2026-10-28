@@ -1,5 +1,6 @@
 package mx.london18.cctv.adapters.out.notification.channel.websocket;
 
+import java.util.Map;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +15,7 @@ import mx.london18.cctv.application.notification.model.Delivery;
 public class WebSocketNotificationChannel implements ChannelAdapter {
 
     private static final String CHANNEL_ID = "websocket";
+    private static final String DEFAULT_TOPIC = "/topic/default";
 
     private final SimpMessagingTemplate messagingTemplate;
 
@@ -24,21 +26,39 @@ public class WebSocketNotificationChannel implements ChannelAdapter {
 
     @Override
     public void send(Delivery delivery) {
-
-        String topic = (String) delivery.configuration().get(NotificationConfigurationKeys.TOPIC);
-
-        if (topic == null || topic.isEmpty()) {
-            topic = "/topic/default";
+        Map<String, Object> configuration = delivery.configuration();
+        String configuredTopic = (String) configuration.get(NotificationConfigurationKeys.TOPIC);
+        if (configuredTopic == null || configuredTopic.isBlank()) {
+            configuredTopic = DEFAULT_TOPIC;
         }
 
-        Object payload = delivery.payload();
+        String topic = configuredTopic;
+        Object recipientValue = configuration.get(NotificationConfigurationKeys.RECIPIENT);
+        if (recipientValue instanceof Map<?, ?> recipient
+                && recipient.containsKey(NotificationConfigurationKeys.TOPIC)) {
+            Object requestedValue = recipient.get(NotificationConfigurationKeys.TOPIC);
+            if (!(requestedValue instanceof String requestedTopic)
+                    || !requestedTopic.startsWith("/topic/")) {
+                throw new IllegalArgumentException("Invalid recipient.topic");
+            }
 
-        log.info("Broadcasting notification '{} -> {}' to topic '{}'", delivery.integrationId(),
-                CHANNEL_ID, topic);
+            String allowedPrefix = (String) configuration.get(
+                    NotificationConfigurationKeys.ALLOWED_TOPIC_PREFIX);
+            boolean sameAsConfigured = requestedTopic.equals(configuredTopic);
+            boolean matchesAllowedPrefix = allowedPrefix != null
+                    && allowedPrefix.startsWith("/topic/")
+                    && allowedPrefix.endsWith("/")
+                    && requestedTopic.startsWith(allowedPrefix);
 
-        messagingTemplate.convertAndSend(topic, payload);
+            if (!sameAsConfigured && !matchesAllowedPrefix) {
+                throw new IllegalArgumentException(
+                        "WebSocket recipient.topic is not allowed by the integration");
+            }
+            topic = requestedTopic;
+        }
 
-
+        log.info("Broadcasting notification '{} -> {}' to topic '{}'",
+                delivery.integrationId(), CHANNEL_ID, topic);
+        messagingTemplate.convertAndSend(topic, delivery.payload());
     }
-
 }

@@ -3,6 +3,8 @@ package mx.london18.cctv.adapters.in.rest.exception;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -19,47 +21,57 @@ import mx.london18.cctv.domain.exception.InvalidNotifierExpressionException;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(CameraNotFoundException.class)
-    public ErrorResponse handleCameraNotFoundException(CameraNotFoundException ex,
-            HttpServletRequest request) {
+    public ResponseEntity<ErrorResponse> handleCameraNotFoundException(
+            CameraNotFoundException ex, HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), null);
     }
 
     @ExceptionHandler(FlightNotFoundException.class)
-    public ErrorResponse handleFlightNotFoundException(FlightNotFoundException ex,
-            HttpServletRequest request) {
+    public ResponseEntity<ErrorResponse> handleFlightNotFoundException(
+            FlightNotFoundException ex, HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), null);
     }
 
     @ExceptionHandler(InvalidNotifierExpressionException.class)
-    public ErrorResponse handleInvalidSpel(InvalidNotifierExpressionException exception,
-            HttpServletRequest request) {
-
+    public ResponseEntity<ErrorResponse> handleInvalidSpel(
+            InvalidNotifierExpressionException ex, HttpServletRequest request) {
         return error(HttpStatus.BAD_REQUEST, "INVALID_EXPRESSION", request.getRequestURI(), null);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ErrorResponse handleMethodArgumentNotValidException(MethodArgumentNotValidException ex,
-            HttpServletRequest request) {
+    public ResponseEntity<ErrorResponse> handleMethodArgumentNotValidException(
+            MethodArgumentNotValidException ex, HttpServletRequest request) {
         List<ValidationError> details = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> new ValidationError(error.getField(), error.getDefaultMessage()))
+                .map(field -> new ValidationError(field.getField(), field.getDefaultMessage()))
                 .toList();
-
         return error(HttpStatus.BAD_REQUEST, "Validation failed", request.getRequestURI(), details);
     }
 
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidJson(
+            HttpMessageNotReadableException ex, HttpServletRequest request) {
+        return error(HttpStatus.BAD_REQUEST, "Invalid JSON request body",
+                request.getRequestURI(), null);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidArgument(
+            IllegalArgumentException ex, HttpServletRequest request) {
+        return error(HttpStatus.BAD_REQUEST, ex.getMessage(), request.getRequestURI(), null);
+    }
+
     @ExceptionHandler(Exception.class)
-    public ErrorResponse handleException(Exception ex, HttpServletRequest request) {
-
+    public ResponseEntity<ErrorResponse> handleException(
+            Exception ex, HttpServletRequest request) {
         log.error("Unexpected error occurred: {}", ex.getMessage(), ex);
-        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error", request.getRequestURI(),
-                null);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error",
+                request.getRequestURI(), null);
     }
 
-    private ErrorResponse error(HttpStatus status, String message, String path,
-            List<ValidationError> details) {
-
-        return new ErrorResponse(Instant.now(), status.value(), status.getReasonPhrase(), message,
-                path, details);
+    private ResponseEntity<ErrorResponse> error(
+            HttpStatus status, String message, String path, List<ValidationError> details) {
+        ErrorResponse response = new ErrorResponse(
+                Instant.now(), status.value(), status.getReasonPhrase(), message, path, details);
+        return ResponseEntity.status(status).body(response);
     }
-
 }
