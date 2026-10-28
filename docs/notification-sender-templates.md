@@ -17,7 +17,7 @@ db.config_notification_templates.updateOne(
   {
     $set: {
       title: null,
-      message: "'Hola ' + event.metadata['nombre'] + ', esta es la hora: ' + event.metadata['hora']"
+      message: "'Hola ' + event.metadata.nombre + ', esta es la hora: ' + event.metadata.hora"
     }
   },
   { upsert: true }
@@ -26,7 +26,7 @@ db.config_notification_templates.updateOne(
 
 **Importante:** `message` es una expresión SpEL completa, **no** una cadena con `<<variables>>`. Los textos fijos dentro de la expresión llevan comillas simples, como en `'Hola '`. Si deseas un título fijo, utiliza una expresión literal, por ejemplo `title: "'Saludo'" `.
 
-Se reutiliza `SpelNotificationTemplateEngine.evaluate()`, con `Notification` como raíz del contexto. Los datos llegan por `event.metadata['nombre']` y `event.metadata['hora']`.
+Se reutiliza `SpelNotificationTemplateEngine.evaluate()`, con `Notification` como raíz del contexto. Los datos llegan por `event.metadata.nombre` y `event.metadata.hora`. La notación por índice `event.metadata['nombre']` sigue siendo válida. También funciona el acceso a mapas anidados, por ejemplo `event.metadata.vehiculo.referencia`.
 
 ## 2. Enviar por la integración HTTP de Home Assistant → Telegram
 

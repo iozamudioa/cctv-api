@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.context.expression.MapAccessor;
 import org.springframework.expression.ExpressionParser;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
@@ -26,7 +27,7 @@ public class SpelNotificationTemplateEngine implements NotificationTemplateEngin
             return null;
         }
 
-        StandardEvaluationContext context = new StandardEvaluationContext(notification);
+        StandardEvaluationContext context = createContext(notification);
 
         return renderValue(template, context);
     }
@@ -42,10 +43,16 @@ public class SpelNotificationTemplateEngine implements NotificationTemplateEngin
             return targetType.cast(expression);
         }
 
-        StandardEvaluationContext context = new StandardEvaluationContext(notification);
+        StandardEvaluationContext context = createContext(notification);
 
         return parser.parseExpression(spel).getValue(context, targetType);
 
+    }
+
+    private StandardEvaluationContext createContext(Notification notification) {
+        StandardEvaluationContext context = new StandardEvaluationContext(notification);
+        context.addPropertyAccessor(new MapAccessor());
+        return context;
     }
 
     private Object renderValue(Object value, StandardEvaluationContext context) {
@@ -77,7 +84,7 @@ public class SpelNotificationTemplateEngine implements NotificationTemplateEngin
             return null;
         }
 
-        StandardEvaluationContext context = new StandardEvaluationContext(notification);
+        StandardEvaluationContext context = createContext(notification);
 
         Matcher matcher = PLACEHOLDER_PATTERN.matcher(template);
 
