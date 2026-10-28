@@ -5,11 +5,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.springframework.context.expression.MapAccessor;
+
 import org.springframework.expression.ExpressionParser;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
+import org.springframework.expression.spel.support.MapAccessor;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 import org.springframework.stereotype.Component;
+
 import lombok.extern.slf4j.Slf4j;
 import mx.london18.cctv.application.notification.model.Notification;
 
@@ -51,7 +53,9 @@ public class SpelNotificationTemplateEngine implements NotificationTemplateEngin
 
     private StandardEvaluationContext createContext(Notification notification) {
         StandardEvaluationContext context = new StandardEvaluationContext(notification);
-        context.addPropertyAccessor(new MapAccessor());
+
+        context.addPropertyAccessor(new MapAccessor(false));
+
         return context;
     }
 
@@ -101,7 +105,5 @@ public class SpelNotificationTemplateEngine implements NotificationTemplateEngin
         return result.toString();
 
     }
-
-
 
 }
