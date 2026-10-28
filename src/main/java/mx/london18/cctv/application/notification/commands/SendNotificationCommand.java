@@ -6,6 +6,7 @@ import java.util.Map;
 public record SendNotificationCommand(
         String id,
         String source,
+        String templateId,
         String title,
         String message,
         Map<String, Object> metadata,

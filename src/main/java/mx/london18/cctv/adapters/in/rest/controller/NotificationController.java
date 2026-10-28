@@ -50,7 +50,7 @@ public class NotificationController {
                 .toList();
 
         sendNotificationUseCase.send(new SendNotificationCommand(
-                request.id(), request.source(), request.title(), request.message(),
+                request.id(), request.source(), request.templateId(), request.title(), request.message(),
                 request.metadata(), targets));
 
         return ResponseEntity.accepted().build();

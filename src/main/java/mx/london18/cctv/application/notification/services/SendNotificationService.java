@@ -12,8 +12,12 @@ import mx.london18.cctv.application.notification.commands.SendNotificationComman
 import mx.london18.cctv.application.notification.model.Delivery;
 import mx.london18.cctv.application.notification.ports.in.SendNotificationUseCase;
 import mx.london18.cctv.application.notification.ports.out.DeliverySender;
+import mx.london18.cctv.application.notification.ports.out.NotificationTemplateRepositoryPort;
+import mx.london18.cctv.application.notification.ports.out.NotificationTextRenderer;
 import mx.london18.cctv.application.properties.services.IntegrationRegistry;
+import mx.london18.cctv.domain.exception.NotificationTemplateNotFoundException;
 import mx.london18.cctv.domain.model.configuration.Integration;
+import mx.london18.cctv.domain.model.configuration.NotificationTemplate;
 
 @Service
 @RequiredArgsConstructor
@@ -21,12 +25,14 @@ public class SendNotificationService implements SendNotificationUseCase {
 
     private final IntegrationRegistry integrationRegistry;
     private final DeliverySender deliverySender;
+    private final NotificationTemplateRepositoryPort templateRepository;
+    private final NotificationTextRenderer textRenderer;
 
     @Override
     public void send(SendNotificationCommand command) {
         Map<String, Object> payload = buildPayload(command);
 
-        // Prepare every delivery before submitting any to the executor.
+        // Resolve every target before enqueuing any delivery.
         List<Delivery> deliveries = new ArrayList<>();
         for (NotificationTarget target : command.targets()) {
             Integration integration = integrationRegistry.findById(target.integrationId());
@@ -55,15 +61,34 @@ public class SendNotificationService implements SendNotificationUseCase {
     }
 
     private Map<String, Object> buildPayload(SendNotificationCommand command) {
+        Map<String, Object> metadata = command.metadata() == null
+                ? Map.of()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(command.metadata()));
+
+        String title = command.title();
+        String message = command.message();
+
+        if (command.templateId() != null && !command.templateId().isBlank()) {
+            NotificationTemplate template = templateRepository.findById(command.templateId())
+                    .orElseThrow(() -> new NotificationTemplateNotFoundException(
+                            command.templateId()));
+            title = textRenderer.interpolate(template.title(), metadata);
+            message = textRenderer.interpolate(template.message(), metadata);
+        }
+
+        if (message == null || message.isBlank()) {
+            throw new IllegalArgumentException(
+                    "message is required when no template supplies one");
+        }
+
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("id", command.id());
         payload.put("source", command.source());
-        if (command.title() != null && !command.title().isBlank()) {
-            payload.put("title", command.title());
+        if (title != null && !title.isBlank()) {
+            payload.put("title", title);
         }
-        payload.put("message", command.message());
-        payload.put("metadata", command.metadata() == null ? Map.of()
-                : Collections.unmodifiableMap(new LinkedHashMap<>(command.metadata())));
+        payload.put("message", message);
+        payload.put("metadata", metadata);
         return Collections.unmodifiableMap(payload);
     }
 }

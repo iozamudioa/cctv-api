@@ -15,6 +15,7 @@ import mx.london18.cctv.adapters.in.rest.response.ValidationError;
 import mx.london18.cctv.domain.exception.CameraNotFoundException;
 import mx.london18.cctv.domain.exception.FlightNotFoundException;
 import mx.london18.cctv.domain.exception.InvalidNotifierExpressionException;
+import mx.london18.cctv.domain.exception.NotificationTemplateNotFoundException;
 
 @RestControllerAdvice
 @Slf4j
@@ -52,6 +53,12 @@ public class GlobalExceptionHandler {
             HttpMessageNotReadableException ex, HttpServletRequest request) {
         return error(HttpStatus.BAD_REQUEST, "Invalid JSON request body",
                 request.getRequestURI(), null);
+    }
+
+    @ExceptionHandler(NotificationTemplateNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleTemplateNotFound(
+            NotificationTemplateNotFoundException ex, HttpServletRequest request) {
+        return error(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), null);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

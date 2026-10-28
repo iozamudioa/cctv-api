@@ -9,8 +9,9 @@ import jakarta.validation.constraints.NotEmpty;
 public record SendNotificationRequest(
         @NotBlank String id,
         @NotBlank String source,
+        String templateId,
         String title,
-        @NotBlank String message,
+        String message,
         Map<String, Object> metadata,
         @NotEmpty List<@Valid NotificationTargetRequest> targets) {
 }
