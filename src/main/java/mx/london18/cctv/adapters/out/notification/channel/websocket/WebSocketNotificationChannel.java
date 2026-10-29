@@ -33,13 +33,17 @@ public class WebSocketNotificationChannel implements ChannelAdapter {
         }
 
         String topic = configuredTopic;
-        Object recipientValue = configuration.get(NotificationConfigurationKeys.RECIPIENT);
-        if (recipientValue instanceof Map<?, ?> recipient
-                && recipient.containsKey(NotificationConfigurationKeys.TOPIC)) {
-            Object requestedValue = recipient.get(NotificationConfigurationKeys.TOPIC);
+        Object requestedValue = delivery.destination();
+        if (requestedValue == null) {
+            Object legacyRecipient = configuration.get(NotificationConfigurationKeys.RECIPIENT);
+            if (legacyRecipient instanceof Map<?, ?> recipient) {
+                requestedValue = recipient.get(NotificationConfigurationKeys.TOPIC);
+            }
+        }
+        if (requestedValue != null) {
             if (!(requestedValue instanceof String requestedTopic)
                     || !requestedTopic.startsWith("/topic/")) {
-                throw new IllegalArgumentException("Invalid recipient.topic");
+                throw new IllegalArgumentException("Invalid websocket destination");
             }
 
             String allowedPrefix = (String) configuration.get(

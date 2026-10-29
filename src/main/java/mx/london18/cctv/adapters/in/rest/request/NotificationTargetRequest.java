@@ -5,5 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 
 public record NotificationTargetRequest(
         @NotBlank String integrationId,
-        Map<String, Object> recipient) {
+        String destination,
+        Map<String, Object> options) {
 }
