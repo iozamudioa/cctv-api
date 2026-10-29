@@ -31,7 +31,7 @@ public class NotifierRegistry implements ReloadNotifiersUseCase {
 
         notifiersByType = Map.copyOf(newSnapshot);
 
-        log.info("✅ Reloaded {} notifiers:: {}", notifiers.size(), notifiersByType);
+        log.info("✅ Reloaded {} notifiers", notifiers.size());
     }
 
     public List<Notifier> findByNotificationType(String type) {

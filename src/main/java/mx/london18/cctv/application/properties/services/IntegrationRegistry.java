@@ -30,7 +30,7 @@ public class IntegrationRegistry implements ReloadIntegrationsUseCase {
 
         integrationsById = Map.copyOf(newSnapshot);
 
-        log.info("✅ Reloaded {} integrations:: {}", integrations.size(), integrationsById);
+        log.info("✅ Reloaded {} integrations", integrations.size());
     }
 
     public Integration findById(String id) {
