@@ -49,10 +49,11 @@ public class SendNotificationService implements SendNotificationUseCase {
             if (integration.configuration() != null) {
                 configuration.putAll(integration.configuration());
             }
-            if ("email".equals(integration.channel())
+            if (("email".equals(integration.channel())
+                    || "webpush".equals(integration.channel()))
                     && (target.destination() == null || target.destination().isBlank())) {
                 throw new IllegalArgumentException(
-                        "destination is required for email integration: " + integration.id());
+                        "destination is required for integration: " + integration.id());
             }
 
             deliveries.add(new Delivery(integration.id(), integration.channel(),
