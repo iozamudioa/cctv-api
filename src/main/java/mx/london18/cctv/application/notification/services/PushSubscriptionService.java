@@ -90,8 +90,9 @@ public class PushSubscriptionService implements PushSubscriptionUseCase {
     private String makeSubscriberKey(String appId, String endpoint) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] input = (appId + "\u0000" + endpoint).getBytes(StandardCharsets.UTF_8);
-            byte[] hash = digest.digest(input);
+            digest.update(appId.getBytes(StandardCharsets.UTF_8));
+            digest.update((byte) 0);
+            byte[] hash = digest.digest(endpoint.getBytes(StandardCharsets.UTF_8));
             return "sub_" + Base64.getUrlEncoder().withoutPadding()
                     .encodeToString(Arrays.copyOf(hash, 32));
         } catch (NoSuchAlgorithmException exception) {
