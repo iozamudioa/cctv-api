@@ -15,6 +15,8 @@ import mx.london18.cctv.adapters.in.rest.request.SendNotificationRequest;
 import mx.london18.cctv.application.notification.commands.NotificationTarget;
 import mx.london18.cctv.application.notification.commands.SendNotificationCommand;
 import mx.london18.cctv.application.notification.ports.in.SendNotificationUseCase;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 @RestController
 @RequestMapping("/api/notifications")
@@ -30,18 +32,18 @@ public class NotificationController {
     }
 
     @PostMapping("/send")
-    public ResponseEntity<Void> send(
+    public Mono<ResponseEntity<Void>> send(
             @RequestHeader(value = "X-Notification-Key", required = false) String providedKey,
             @Valid @RequestBody SendNotificationRequest request) {
 
         // A missing server-side key disables the endpoint (fail closed).
         if (senderApiKey == null || senderApiKey.isBlank()) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+            return Mono.just(ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).<Void>build());
         }
         if (providedKey == null || !MessageDigest.isEqual(
                 senderApiKey.getBytes(StandardCharsets.UTF_8),
                 providedKey.getBytes(StandardCharsets.UTF_8))) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            return Mono.just(ResponseEntity.status(HttpStatus.UNAUTHORIZED).<Void>build());
         }
 
         var targets = request.targets().stream()
@@ -49,10 +51,14 @@ public class NotificationController {
                         target.integrationId(), target.recipient()))
                 .toList();
 
-        sendNotificationUseCase.send(new SendNotificationCommand(
-                request.id(), request.source(), request.templateId(), request.title(), request.message(),
-                request.metadata(), targets));
+        SendNotificationCommand command = new SendNotificationCommand(
+                request.id(), request.source(), request.templateId(), request.title(),
+                request.message(), request.metadata(), targets);
 
-        return ResponseEntity.accepted().build();
+        // The existing use case and Spring Data MongoDB are blocking: offload them.
+        // The response is produced only after the dispatcher accepts the deliveries.
+        return Mono.fromRunnable(() -> sendNotificationUseCase.send(command))
+                .subscribeOn(Schedulers.boundedElastic())
+                .thenReturn(ResponseEntity.accepted().<Void>build());
     }
 }
