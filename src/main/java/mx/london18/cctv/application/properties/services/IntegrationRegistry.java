@@ -4,13 +4,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
 import org.springframework.stereotype.Service;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import mx.london18.cctv.application.properties.ports.in.ReloadIntegrationsUseCase;
 import mx.london18.cctv.application.properties.ports.out.IntegrationRepositoryPort;
 import mx.london18.cctv.domain.model.configuration.Integration;
-
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +30,7 @@ public class IntegrationRegistry implements ReloadIntegrationsUseCase {
 
         integrationsById = Map.copyOf(newSnapshot);
 
-        log.info("✅ Reloaded {} integrations", integrations.size());
+        log.info("✅ Reloaded {} integrations:: {}", integrations.size(), integrationsById);
     }
 
     public Integration findById(String id) {

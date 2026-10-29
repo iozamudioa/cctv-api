@@ -3,7 +3,9 @@ package mx.london18.cctv.application.properties.services;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
 import org.springframework.stereotype.Service;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import mx.london18.cctv.application.properties.ports.in.ReloadNotifiersUseCase;
@@ -24,12 +26,12 @@ public class NotifierRegistry implements ReloadNotifiersUseCase {
 
         List<Notifier> notifiers = notifierRepositoryPort.findAll();
 
-        Map<String, List<Notifier>> newSnapshot =
-                notifiers.stream().collect(Collectors.groupingBy(Notifier::notificationType));
+        Map<String, List<Notifier>> newSnapshot = notifiers.stream()
+                .collect(Collectors.groupingBy(Notifier::notificationType));
 
         notifiersByType = Map.copyOf(newSnapshot);
 
-        log.info("✅ Reloaded {} notifiers", notifiers.size());
+        log.info("✅ Reloaded {} notifiers:: {}", notifiers.size(), notifiersByType);
     }
 
     public List<Notifier> findByNotificationType(String type) {
