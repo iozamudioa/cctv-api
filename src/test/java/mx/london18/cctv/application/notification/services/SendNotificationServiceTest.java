@@ -34,7 +34,7 @@ class SendNotificationServiceTest {
                 Map.of("topic", "/topic/default")));
         service.send(new SendNotificationCommand("id-1", "homelab", null,
                 "Alert", "Restarted", Map.of("severity", "INFO"),
-                List.of(new NotificationTarget("ws", Map.of("topic", "/topic/default")))));
+                List.of(new NotificationTarget("ws", "/topic/default", Map.of()))));
         ArgumentCaptor<Delivery> capture = ArgumentCaptor.forClass(Delivery.class);
         verify(sender).send(capture.capture());
         assertEquals("websocket", capture.getValue().channel());
@@ -56,7 +56,7 @@ class SendNotificationServiceTest {
 
         service.send(new SendNotificationCommand("id-2", "homelab", "greeting",
                 null, null, metadata,
-                List.of(new NotificationTarget("telegram", Map.of()))));
+                List.of(new NotificationTarget("telegram", null, Map.of()))));
 
         ArgumentCaptor<Delivery> capture = ArgumentCaptor.forClass(Delivery.class);
         verify(sender).send(capture.capture());
@@ -71,7 +71,7 @@ class SendNotificationServiceTest {
         assertThrows(NotificationTemplateNotFoundException.class, () ->
                 service.send(new SendNotificationCommand("id", "test", "missing",
                         null, null, Map.of(), List.of(
-                                new NotificationTarget("telegram", Map.of())))));
+                                new NotificationTarget("telegram", null, Map.of())))));
         verify(sender, never()).send(any());
     }
 
@@ -81,8 +81,8 @@ class SendNotificationServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.send(
                 new SendNotificationCommand("id-1", "homelab", null, null,
                         "Message", Map.of(),
-                        List.of(new NotificationTarget("ws", Map.of()),
-                                new NotificationTarget("missing", Map.of())))));
+                        List.of(new NotificationTarget("ws", null, Map.of()),
+                                new NotificationTarget("missing", null, Map.of())))));
         verify(sender, never()).send(any());
     }
 
@@ -91,7 +91,7 @@ class SendNotificationServiceTest {
         assertThrows(IllegalArgumentException.class, () ->
                 service.send(new SendNotificationCommand("id", "test", null,
                         null, null, Map.of(), List.of(
-                                new NotificationTarget("telegram", Map.of())))));
+                                new NotificationTarget("telegram", null, Map.of())))));
         verify(sender, never()).send(any());
     }
 }

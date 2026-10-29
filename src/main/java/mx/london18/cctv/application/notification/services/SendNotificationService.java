@@ -49,13 +49,15 @@ public class SendNotificationService implements SendNotificationUseCase {
             if (integration.configuration() != null) {
                 configuration.putAll(integration.configuration());
             }
-            if (target.recipient() != null && !target.recipient().isEmpty()) {
-                configuration.put("recipient", Collections.unmodifiableMap(
-                        new LinkedHashMap<>(target.recipient())));
+            if ("email".equals(integration.channel())
+                    && (target.destination() == null || target.destination().isBlank())) {
+                throw new IllegalArgumentException(
+                        "destination is required for email integration: " + integration.id());
             }
 
             deliveries.add(new Delivery(integration.id(), integration.channel(),
-                    Collections.unmodifiableMap(configuration), payload));
+                    Collections.unmodifiableMap(configuration), payload,
+                    target.destination(), target.options()));
         }
         deliveries.forEach(deliverySender::send);
     }

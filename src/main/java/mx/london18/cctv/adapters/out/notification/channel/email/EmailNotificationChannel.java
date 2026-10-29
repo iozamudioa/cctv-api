@@ -31,19 +31,25 @@ public class EmailNotificationChannel implements ChannelAdapter {
     public void send(Delivery delivery) {
         Map<String, Object> configuration = delivery.configuration();
         Map<?, ?> payload = delivery.payload() instanceof Map<?, ?> map ? map : Map.of();
-        Map<?, ?> recipient = configuration.get("recipient") instanceof Map<?, ?> map
+        Map<String, Object> options = delivery.options();
+        // Direct Sender resolves To via destination. The configuration fallback
+        // remains available for the existing event-based Notifiers.
+        Map<?, ?> configuredRecipient = configuration.get("recipient") instanceof Map<?, ?> map
                 ? map : Map.of();
 
-        Object to = first(recipient.get("email"), recipient.get("to"),
+        Object to = first(delivery.destination(),
+                configuredRecipient.get("email"), configuredRecipient.get("to"),
                 payload.get("to"), configuration.get("to"));
-        Object cc = first(recipient.get("cc"), payload.get("cc"), configuration.get("cc"));
-        Object bcc = first(recipient.get("bcc"), payload.get("bcc"), configuration.get("bcc"));
+        Object cc = first(options.get("cc"), configuredRecipient.get("cc"),
+                payload.get("cc"), configuration.get("cc"));
+        Object bcc = first(options.get("bcc"), configuredRecipient.get("bcc"),
+                payload.get("bcc"), configuration.get("bcc"));
 
         String subject = firstText(payload.get("subject"), payload.get("title"),
                 configuration.get("subject"), "Notificación");
         String body = delivery.payload() instanceof String text ? text
                 : firstText(payload.get("message"), payload.get("body"));
-        Object html = first(payload.get("html"), configuration.get("html"));
+        Object html = first(options.get("html"), payload.get("html"), configuration.get("html"));
 
         sendMailUseCase.send(new SendMailCommand(
                 delivery.integrationId(),

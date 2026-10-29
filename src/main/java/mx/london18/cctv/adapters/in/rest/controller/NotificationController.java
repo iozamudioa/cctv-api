@@ -48,7 +48,7 @@ public class NotificationController {
 
         var targets = request.targets().stream()
                 .map(target -> new NotificationTarget(
-                        target.integrationId(), target.recipient()))
+                        target.integrationId(), target.destination(), target.options()))
                 .toList();
 
         SendNotificationCommand command = new SendNotificationCommand(
