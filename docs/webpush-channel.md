@@ -227,3 +227,18 @@ funcionalidad. Es una herramienta de diagnóstico, **no una API pública de env�
 El resultado `202 Accepted` significa que el envío real se encoló; la
 aceptación del proveedor y la aparición en el navegador se revisan en los
 logs y en el dispositivo.
+
+## 9. Ruta abreviada y resolución de errores
+
+Spring MVC no resuelve automáticamente `/push-test/` como `index.html` dentro
+ de un subdirectorio estático. `PushTestPageController` redirige tanto
+`/push-test` como `/push-test/` a `/push-test/index.html` mediante HTTP 302.
+Si el recurso no existe en el JAR desplegado, responde HTTP 404 (no 500).
+Para verificar el artefacto:
+
+```bash
+jar tf target/*.jar | grep 'BOOT-INF/classes/static/push-test/'
+```
+
+Deben encontrarse `index.html` y `sw.js`. Si no aparecen, despliega la rama
+que contiene el PR #5, vuelve a construir y recrea el contenedor.
