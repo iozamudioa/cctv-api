@@ -35,7 +35,10 @@
   <p><small>La prueba local no sale de tu navegador. <strong>Test Notification</strong>
   envía un mensaje real desde Raven, únicamente después de registrar la suscripción
   con tu cliente REST. El botón no necesita la API key de Raven.</small></p>
-  <p>SubscriberKey previsto: <code id="subscriber-key">Pendiente de suscripción</code></p>
+  <p>SubscriberKey calculado: <code id="subscriber-key">Pendiente de suscripción</code></p>
+  <label for="confirmed-subscriber-key">subscriberKey confirmado por Raven (POST /api/push/subscriptions → 201)</label>
+  <input id="confirmed-subscriber-key" placeholder="Pega el subscriberKey de la respuesta 201" autocomplete="off">
+  <small>El valor calculado arriba NO confirma que la suscripción esté registrada en MongoDB.</small>
   <p id="status" role="status"></p>
   <pre id="output">Aún no se ha creado ninguna suscripción.</pre>
 
@@ -124,11 +127,12 @@
       };
       subscriberKey = await deriveSubscriberKey(body.appId, body.endpoint);
       $("subscriber-key").textContent = subscriberKey;
+      $("confirmed-subscriber-key").value = "";
       $("output").textContent = JSON.stringify(body, null, 2);
       $("copy").disabled = false;
       $("local-test").disabled = false;
       $("test-push").disabled = false;
-      $("status").textContent = "Suscripción creada: registra este JSON en Raven.";
+      $("status").textContent = "Suscripción de navegador creada. Regístrala en Raven, copia el subscriberKey que devolvió el POST 201 y pégalo abajo antes de hacer Test Notification.";
     } catch (error) {
       $("status").textContent = "Error: " + error.message;
       console.error(error);
@@ -147,6 +151,15 @@
 
   $("test-push").addEventListener("click", async () => {
     if (!body || !subscriberKey) return;
+    const confirmedKey = $("confirmed-subscriber-key").value.trim();
+    if (!confirmedKey) {
+      $("status").textContent = "Primero registra el JSON mediante POST /api/push/subscriptions y pega aquí el subscriberKey devuelto por Raven (201 Created).";
+      return;
+    }
+    if (confirmedKey !== subscriberKey) {
+      $("status").textContent = "El subscriberKey confirmado no coincide con esta suscripción. Revisa appId y que estés usando el JSON del mismo navegador.";
+      return;
+    }
     $("test-push").disabled = true;
     $("status").textContent = "Solicitando a Raven el envío Web Push real…";
     try {
@@ -156,21 +169,33 @@
         credentials: "omit",
         body: JSON.stringify({
           integrationId: $("integrationId").value.trim(),
-          subscriberKey,
+          subscriberKey: confirmedKey,
           endpoint: body.endpoint,
           keys: body.keys
         })
       });
+      let errorMessage = "";
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => null);
+        errorMessage = typeof errorBody?.message === "string" ? errorBody.message : "";
+        if (!errorMessage && Array.isArray(errorBody?.details)) {
+          errorMessage = errorBody.details
+            .map(detail => (detail.field || "campo") + ": " + (detail.message || detail.defaultMessage || "inválido"))
+            .join("; ");
+        }
+      }
       if (response.status === 202) {
-        $("status").textContent = "✅ Raven aceptó el Push real. Revisa tus notificaciones.";
+        $("status").textContent = "✅ Raven encoló un Push real. Revisa tu navegador y los logs de Raven para confirmar la entrega.";
       } else if (response.status === 429) {
-        $("status").textContent = "Espera un minuto antes de repetir la prueba.";
-      } else if (response.status === 404) {
-        $("status").textContent = "Test Notification no está habilitado. Configura RAVEN_PUSH_TEST_ENABLED=true o registra primero la suscripción.";
-      } else if (response.status === 400) {
-        $("status").textContent = "Suscripción no registrada o integración incorrecta. Copia el JSON, regístralo con POST /api/push/subscriptions y vuelve a probar.";
+        $("status").textContent = "Raven limitó las pruebas: espera un minuto antes de repetir.";
       } else {
-        $("status").textContent = "Raven rechazó el test: HTTP " + response.status;
+        const hint = response.status === 404
+          ? " (Test deshabilitado: RAVEN_PUSH_TEST_ENABLED=true)"
+          : response.status === 400
+            ? " (comprueba el registro Mongo y config_integrations)"
+            : "";
+        $("status").textContent = "Raven respondió HTTP " + response.status +
+          (errorMessage ? " — " + errorMessage : "") + hint;
       }
     } catch (error) {
       $("status").textContent = "Error al contactar Raven: " + error.message;
