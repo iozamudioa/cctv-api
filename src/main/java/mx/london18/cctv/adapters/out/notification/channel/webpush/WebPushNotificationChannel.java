@@ -7,6 +7,10 @@ import mx.london18.cctv.adapters.out.notification.ChannelAdapter;
 import mx.london18.cctv.application.notification.model.Delivery;
 import mx.london18.cctv.application.notification.services.SendWebPushService;
 
+/**
+ * Channel adapter: destination is a subscriberKey, the integration selects
+ * the appId, and options describe this one notification delivery.
+ */
 @Component
 @RequiredArgsConstructor
 public class WebPushNotificationChannel implements ChannelAdapter {
@@ -23,12 +27,24 @@ public class WebPushNotificationChannel implements ChannelAdapter {
         Map<String, Object> configuration = delivery.configuration();
         String appId = configuration.get("appId") instanceof String value ? value : null;
         Map<?, ?> payload = delivery.payload() instanceof Map<?, ?> map ? map : Map.of();
-        String title = payload.get("title") instanceof String value ? value : "Beacon";
-        String message = payload.get("message") instanceof String value ? value : null;
+
+        String title = payload.get("title") instanceof String value ? value : "Raven";
+        String message = delivery.payload() instanceof String text
+                ? text
+                : payload.get("message") instanceof String value ? value : null;
+
         if (message == null || message.isBlank()) {
             throw new IllegalArgumentException("Web Push message is required");
         }
-        service.send(appId, delivery.destination(), title, message, delivery.options());
+
+        // Direct Sender always supplies a destination; event-driven Notifiers
+        // may instead resolve one in their rendered delivery configuration.
+        String destination = delivery.destination();
+        if ((destination == null || destination.isBlank())
+                && configuration.get("destination") instanceof String configured) {
+            destination = configured;
+        }
+
+        service.send(appId, destination, title, message, delivery.options());
     }
 }
-

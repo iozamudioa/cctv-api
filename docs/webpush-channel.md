@@ -1,62 +1,93 @@
-# Beacon Web Push channel
+# Raven Web Push — nuevo ChannelAdapter `webpush`
 
-Web Push delivers notifications to browser subscriptions using VAPID and the existing
-`NotificationTarget(integrationId, destination, options)` contract.
+El canal no conoce las aplicaciones ni los usuarios. Recibe `destination = subscriberKey`,
+resuelve la suscripción desde MongoDB y envía un mensaje Web Push cifrado y firmado con VAPID.
 
-## Configuration
+```text
+NotificationSender -> DeliveryDispatcher -> WebPushNotificationChannel
+  -> SendWebPushService -> PushSubscriptionRepositoryPort (MongoDB)
+  -> WebPushSenderPort -> proveedor Push -> navegador / Service Worker
+```
 
-Add to Beacon container environment (never commit private keys):
+## 1. Preparación: VAPID y configuración
+
+Genera **una pareja P-256** de claves VAPID (una sola vez):
+
+```bash
+docker run --rm node:22-alpine sh -c 'npx --yes web-push generate-vapid-keys --json'
+```
+
+Configura en el **contenedor de Raven** (nunca en MongoDB, el frontend ni GitHub):
 
 ```env
 WEB_PUSH_VAPID_PUBLIC_KEY=...
 WEB_PUSH_VAPID_PRIVATE_KEY=...
 WEB_PUSH_VAPID_SUBJECT=mailto:admin@example.com
-WEB_PUSH_ALLOWED_HOSTS=fcm.googleapis.com,updates.push.services.mozilla.com,web.push.apple.com
 NOTIFICATION_SENDER_API_KEY=...
+# Opcional: lista permitida de proveedores Push
+WEB_PUSH_ALLOWED_HOSTS=fcm.googleapis.com,updates.push.services.mozilla.com,web.push.apple.com
 ```
 
-Generate **one persistent P-256 VAPID key pair**, for example using the
-[`web-push` CLI](https://github.com/web-push-libs/web-push):
-`npx web-push generate-vapid-keys --json`.
-Keep the private key secret and the same across restarts; otherwise
-existing subscriptions need to be recreated. Configure allowlisted HTTPS
-push-service hosts as needed; no arbitrary outgoing push URLs are allowed.
+La llave VAPID privada **debe permanecer estable** entre despliegues. Recrea el contenedor
+si agregas/cambias variables de entorno. Esta implementación usa
+`nl.martijndwars:web-push:5.1.2`, con Bouncy Castle y jose4j declarados
+explícitamente. Suscribirse y recibir Push requiere un contexto seguro
+(`localhost` para pruebas o HTTPS).
 
-Configure a channel in database `cctv` (existing dynamic registry):
+## 2. Registrar integración `webpush` en Mongo
+
+En la base `cctv`, reutiliza la colección existente:
 
 ```javascript
 db.config_integrations.updateOne(
   { _id: "zamvel-webpush" },
-  { $set: { channel: "webpush", configuration: { appId: "zamvel-academy" } } },
+  {
+    $set: {
+      channel: "webpush",
+      configuration: { appId: "zamvel-academy" }
+    }
+  },
   { upsert: true }
 )
 ```
 
-The integration registry picks this up on its normal refresh cycle.
+`IntegrationRegistry` recarga las integraciones periódicamente. `appId` separa
+los destinos de cada cliente: una integración solo puede enviar a suscripciones
+registradas para ese mismo `appId`.
 
-## Registration (server-to-server)
-
-The VAPID public key is accessible without credentials:
+## 3. Obtener suscripción del navegador
 
 ```http
-GET /api/push/vapid-public-key
+GET https://cctv-api.ioza.dev/api/push/vapid-public-key
 ```
 
 ```json
 { "publicKey": "B..." }
 ```
 
-The browser uses this value as `PushManager.subscribe({userVisibleOnly:true,
-applicationServerKey: ...})`, and its backend registers the returned subscription.
+Para una primera prueba, abre `docs/examples/webpush/index.html` desde un
+servidor local:
 
-**Never expose `NOTIFICATION_SENDER_API_KEY` in browser JavaScript.** In this
-initial version, registration and revocation use the existing shared server-side
-`X-Notification-Key` credential; a trusted backend must proxy authorized
-subscriptions. Beacon itself does not yet implement per-client authentication.
+```bash
+cd docs/examples/webpush
+python3 -m http.server 8081
+# abre http://localhost:8081
+```
+
+Introduce la clave VAPID pública, pulsa **Activar notificaciones** y copia el
+JSON que devuelve el navegador. El `sw.js` contiguo muestra las notificaciones
+y abre la URL relativa al tocarlas.
+
+**NO pongas `NOTIFICATION_SENDER_API_KEY` en el JavaScript de la SPA.**
+La suscripción real contiene un `endpoint` y dos claves (`p256dh`, `auth`).
+Un backend confiable debe autenticar al usuario y registrar la suscripción
+en Raven (para la demo, copia manualmente el JSON a tu cliente REST).
+
+## 4. Registrar en Raven
 
 ```http
-POST /api/push/subscriptions
-X-Notification-Key: <server-side-key>
+POST https://cctv-api.ioza.dev/api/push/subscriptions
+X-Notification-Key: <clave-privada-del-servidor>
 Content-Type: application/json
 ```
 
@@ -65,69 +96,82 @@ Content-Type: application/json
   "appId": "zamvel-academy",
   "endpoint": "https://fcm.googleapis.com/fcm/send/...",
   "keys": {
-    "p256dh": "<browser-subscription-p256dh>",
-    "auth": "<browser-subscription-auth>"
+    "p256dh": "<clave-real-del-navegador>",
+    "auth": "<secreto-real-del-navegador>"
   }
 }
 ```
 
-Response `201 Created`:
+Respuesta **201 Created**:
 
 ```json
 { "subscriberKey": "sub_..." }
 ```
 
-Identical `appId + endpoint` yields the same `subscriberKey`; a new browser
-endpoint yields a new key. Store the returned subscriberKey in the application
-backend. Mongo collection: `push_subscriptions`.
+Mongo guarda `push_subscriptions`, con `appId`, `endpoint`, claves de cifrado,
+`active` y timestamps. Registrar otra vez el mismo `appId + endpoint` produce
+el mismo identificador; si el navegador cambia su endpoint, entrega uno nuevo.
 
-To deactivate (authorized server-to-server):
+Baja autorizada (idempotente):
 
 ```http
-DELETE /api/push/subscriptions/sub_...
-X-Notification-Key: <server-side-key>
+DELETE https://cctv-api.ioza.dev/api/push/subscriptions/sub_...
+X-Notification-Key: <clave-privada-del-servidor>
 ```
 
-Returns `204 No Content`.
+Devuelve **204 No Content**.
 
-## Sending
+## 5. Enviar usando nuestro Sender existente
 
 ```http
-POST /api/notifications/send
-X-Notification-Key: <server-side-key>
+POST https://cctv-api.ioza.dev/api/notifications/send
+X-Notification-Key: <clave-privada-del-servidor>
 Content-Type: application/json
 ```
 
 ```json
 {
-  "id": "task-completed-123",
+  "id": "raven-push-001",
   "source": "zamvel-academy",
-  "title": "¡Gaby terminó Matemáticas!",
-  "message": "La tarea fue marcada como completada.",
+  "title": "🐦‍⬛ Raven",
+  "message": "¡Qué tranza, Olda! El cuervo llegó al navegador.",
   "targets": [
     {
       "integrationId": "zamvel-webpush",
-      "destination": "sub_...",
-      "options": { "url": "/tareas/123", "ttl": 300 }
+      "destination": "sub_TU_SUBSCRIBER_KEY",
+      "options": {
+        "url": "/",
+        "ttl": 300,
+        "icon": "/icon.png"
+      }
     }
   ]
 }
 ```
 
-`options.url` and `options.icon` must be same-origin relative paths,
-`options.ttl` is optional and limited to 0–86400 seconds. The push body
-is encrypted JSON with `title`, `message`, `url`, optionally `icon`.
-The browser's **Service Worker** must show a notification on the `push`
-event and handle `notificationclick` (not implemented in this repository).
+Puedes enviar a más de un navegador incluyendo varios `targets`, cada uno
+con su propio `destination`. No hay grupos, cuentas ni lógica de tareas dentro
+de Raven. `options.url` / `options.icon` aceptan rutas relativas al origen;
+`options.ttl` admite 0 a 86400 segundos. Un `templateId` SpEL existente
+también funciona.
 
-A subscription can only be delivered via an integration whose `appId`
-matches the subscription. Expired subscriptions (push service 404/410)
-are marked inactive. HTTP 202 means queued, not displayed on a device.
+El servidor Push puede aceptar el envío sin que el dispositivo lo muestre;
+el **202 Accepted** significa que Raven encoló la entrega, no confirmación
+visual. Ante HTTP 404/410 del servicio Push, Raven desactiva esa suscripción.
 
-## Limitations
+## 6. Seguridad y alcance
 
-- First version of the backend only; SPA worker and subscriptions will be integrated separately.
-- Registration uses one shared server-side key, not per-app credentials or user sessions.
-- No push scheduling, groups, WebSocket behavior changes, or Firebase dependency.
-- Currently no new unit tests; compile and smoke-test with a real subscription before release.
-- Some mobile browsers restrict push to installed web apps, notably iOS.
+- La **clave pública VAPID** es compartible, pero la **privada no**.
+- El `subscriberKey` identifica la dirección, **no es una contraseña**.
+- El frontend no envía directamente a Raven con `X-Notification-Key`:
+  el backend de la aplicación media el registro y el envío.
+- Los endpoints Push aceptan solo URLs HTTPS de servicios Push explícitamente
+  permitidos en `WEB_PUSH_ALLOWED_HOSTS`; no hacen POST a URLs arbitrarias.
+- `appId` se comprueba contra la integración al enviar. La primera versión usa
+  una clave servidor compartida, sin autenticación multi-tenant por aplicación.
+- Los eventos Notifier también pueden configurar un `destination` dinámico
+  en la configuración renderizada, aunque el camino recomendado para aplicaciones
+  externas es `NotificationSender`.
+- No se añadieron pruebas unitarias. La compilación se comprueba mediante CI
+  sin ejecutar tests; el envío real se valida al desplegar y registrar un navegador.
+- iOS exige agregar la aplicación web a la pantalla de inicio para Web Push.
