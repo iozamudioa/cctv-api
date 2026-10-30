@@ -263,3 +263,66 @@ verifica que el par `WEB_PUSH_VAPID_PUBLIC_KEY` y
 `WEB_PUSH_VAPID_PRIVATE_KEY` no haya cambiado y vuelve a suscribir el navegador
 después de mantener el mismo par en el servidor. La página de pruebas compara
 su VAPID pública con la usada por la suscripción al pulsar activar.
+
+## 11. Dispositivo lógico y múltiples suscripciones
+
+Cada documento de `push_subscriptions` es **una suscripción Web Push**.
+No existe una restricción de un registro por dispositivo.
+El `subscriberKey` conserva su algoritmo y contrato anterior (`appId + endpoint`),
+de modo que las suscripciones existentes permanecen válidas.
+
+`POST /api/push/subscriptions` acepta metadatos opcionales:
+```json
+{
+  "appId": "zamvel-academy",
+  "endpoint": "https://fcm.googleapis.com/fcm/send/...",
+  "keys": {"p256dh": "...", "auth": "..."},
+  "device": {
+    "deviceId": "device-provided-by-trusted-app",
+    "installationId": "inst_browser_1",
+    "name": "Teléfono principal",
+    "alias": "Mi celular",
+    "type": "MOBILE",
+    "platform": "Android",
+    "browser": "Chrome"
+  },
+  "client": {
+    "origin": "https://academy.example.com",
+    "appVersion": "1.3.0",
+    "tags": ["personal"]
+  },
+  "externalUserId": "user-123"
+}
+```
+
+`deviceId` solo permite asociar suscripciones cuando **el backend confiable**
+lo suministra; no debe generarse a partir de fingerprinting, IMEI o identificadores
+ocultos. `installationId` identifica una instalación/origen y no implica que
+dos orígenes sean el mismo dispositivo físico. `origin` es un metadato
+declarado por el cliente, no una prueba criptográfica de procedencia.
+
+Ejemplo: un Pixel puede tener tres entradas independientes con el mismo
+`deviceId` declarado, pero distintos `appId`, `client.origin`, `endpoint`
+y `subscriberKey`. Un mismo `appId` también puede tener suscripciones
+de distintos orígenes.
+
+Consultas administrativas protegidas con `X-Notification-Key`:
+```http
+GET /api/push/subscriptions?appId=zamvel-academy&deviceId=dev_123&page=0&size=20
+GET /api/push/subscriptions?appId=zamvel-academy&externalUserId=user-123
+GET /api/push/subscriptions?appId=zamvel-academy&origin=https%3A%2F%2Facademy.example.com
+GET /api/push/subscriptions/{subscriberKey}
+```
+
+Las respuestas de consulta contienen metadatos y salud de entrega, pero
+**nunca** `endpoint`, `p256dh` ni `auth`. La búsqueda exige `appId`,
+máximo 100 registros por página y la clave administrativa del servidor.
+Los contadores y fechas describen la aceptación por el proveedor o fallas de
+entrega; no garantizan que el navegador mostró el aviso.
+Los clientes previos pueden registrar usando solo `appId`, `endpoint` y
+`keys`; los documentos anteriores se leen con metadatos vacíos.
+
+En esta primera versión la lista y los contadores de entrega no incluyen
+autenticación independiente por aplicación. El servidor confiable es el
+único autorizado para usarlos. Las marcas de actividad son útiles para
+diagnóstico, y no indican presencia física ni actividad en tiempo real.

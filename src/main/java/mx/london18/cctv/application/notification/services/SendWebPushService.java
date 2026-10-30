@@ -35,9 +35,19 @@ public class SendWebPushService {
             log.info("Skipping inactive Web Push destination '{}'", subscriberKey);
             return;
         }
-        if (sender.send(subscription, title, message, options == null ? Map.of() : options)) {
-            repository.save(subscription.deactivate(Instant.now()));
-            log.info("Deactivated expired Web Push subscription '{}'", subscriberKey);
+        try {
+            boolean expired = sender.send(subscription, title, message,
+                    options == null ? Map.of() : options);
+            Instant now = Instant.now();
+            if (expired) {
+                repository.save(subscription.deactivate(now, "EXPIRED"));
+                log.info("Deactivated expired Web Push subscription '{}'", subscriberKey);
+            } else {
+                repository.save(subscription.pushAccepted(now));
+            }
+        } catch (RuntimeException error) {
+            repository.save(subscription.pushFailed(Instant.now()));
+            throw error;
         }
     }
 }

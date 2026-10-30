@@ -1,6 +1,7 @@
 package mx.london18.cctv.adapters.in.rest.controller;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.security.MessageDigest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -12,13 +13,16 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 import mx.london18.cctv.adapters.in.rest.request.RegisterPushSubscriptionRequest;
 import mx.london18.cctv.adapters.in.rest.request.PushTestNotificationRequest;
 import mx.london18.cctv.adapters.in.rest.response.RegisterPushSubscriptionResponse;
 import mx.london18.cctv.adapters.in.rest.response.VapidPublicKeyResponse;
+import mx.london18.cctv.adapters.in.rest.response.PushSubscriptionSummaryResponse;
 import mx.london18.cctv.application.notification.commands.RegisterPushSubscriptionCommand;
+import mx.london18.cctv.application.notification.commands.FindPushSubscriptionsQuery;
 import mx.london18.cctv.application.notification.config.WebPushSettings;
 import mx.london18.cctv.application.notification.ports.in.PushSubscriptionUseCase;
 import mx.london18.cctv.application.notification.services.PushTestNotificationService;
@@ -76,9 +80,48 @@ public class PushSubscriptionController {
 
         String subscriberKey = useCase.register(new RegisterPushSubscriptionCommand(
                 request.appId(), request.endpoint(), request.keys().p256dh(),
-                request.keys().auth()));
+                request.keys().auth(), request.device(), request.client(),
+                request.externalUserId()));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new RegisterPushSubscriptionResponse(subscriberKey));
+    }
+
+    /**
+     * Protected administrative lookup. A required appId scopes each search and
+     * the returned projection never contains push endpoint or encryption keys.
+     */
+    @GetMapping("/subscriptions")
+    public ResponseEntity<List<PushSubscriptionSummaryResponse>> findSubscriptions(
+            @RequestHeader(value = "X-Notification-Key", required = false) String providedKey,
+            @RequestParam String appId,
+            @RequestParam(required = false) String deviceId,
+            @RequestParam(required = false) String externalUserId,
+            @RequestParam(required = false) String origin,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        HttpStatus denied = authorizationFailure(providedKey);
+        if (denied != null) {
+            return ResponseEntity.status(denied).build();
+        }
+        var results = useCase.findAll(new FindPushSubscriptionsQuery(
+                appId, deviceId, externalUserId, origin, active, page, size));
+        return ResponseEntity.ok(results.stream()
+                .map(PushSubscriptionSummaryResponse::from).toList());
+    }
+
+    @GetMapping("/subscriptions/{subscriberKey}")
+    public ResponseEntity<PushSubscriptionSummaryResponse> findSubscription(
+            @RequestHeader(value = "X-Notification-Key", required = false) String providedKey,
+            @PathVariable String subscriberKey) {
+        HttpStatus denied = authorizationFailure(providedKey);
+        if (denied != null) {
+            return ResponseEntity.status(denied).build();
+        }
+        return useCase.findById(subscriberKey)
+                .map(PushSubscriptionSummaryResponse::from)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/subscriptions/{subscriberKey}")

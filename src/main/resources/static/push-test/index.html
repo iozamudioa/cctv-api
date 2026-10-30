@@ -24,6 +24,11 @@
   <label for="integrationId">Integración Web Push</label>
   <input id="integrationId" value="zamvel-webpush" autocomplete="off">
   
+  <label for="deviceAlias">Alias del dispositivo (opcional)</label>
+  <input id="deviceAlias" placeholder="Mi computadora, Pixel personal…" autocomplete="off">
+  <label for="externalUserId">Referencia externa de usuario (opcional)</label>
+  <input id="externalUserId" placeholder="Identificador de tu aplicación" autocomplete="off">
+
   <label for="vapid">Clave pública VAPID</label>
   <input id="vapid" placeholder="Consultando /api/push/vapid-public-key…" autocomplete="off">
   <small>Raven la carga automáticamente al abrir esta página. Puedes pegarla manualmente para pruebas.</small>
@@ -120,10 +125,27 @@
         applicationServerKey: key
       });
       const details = subscription.toJSON();
+      const alias = $("deviceAlias").value.trim();
+      const externalUserId = $("externalUserId").value.trim();
+      const installationStorageKey = "push-test-installation-id";
+      let installationId = localStorage.getItem(installationStorageKey);
+      if (!installationId) {
+        installationId = "inst_" + crypto.randomUUID();
+        localStorage.setItem(installationStorageKey, installationId);
+      }
       body = {
         appId: $("appId").value.trim(),
         endpoint: details.endpoint,
-        keys: { p256dh: details.keys.p256dh, auth: details.keys.auth }
+        keys: { p256dh: details.keys.p256dh, auth: details.keys.auth },
+        device: {
+          installationId,
+          ...(alias ? { alias } : {})
+        },
+        client: {
+          origin: location.origin,
+          tags: ["test-page"]
+        },
+        ...(externalUserId ? { externalUserId } : {})
       };
       subscriberKey = await deriveSubscriberKey(body.appId, body.endpoint);
       $("subscriber-key").textContent = subscriberKey;
