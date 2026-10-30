@@ -21,6 +21,9 @@
   <label for="appId">appId</label>
   <input id="appId" value="zamvel-academy" autocomplete="off">
 
+  <label for="integrationId">Integración Web Push</label>
+  <input id="integrationId" value="zamvel-webpush" autocomplete="off">
+  
   <label for="vapid">Clave pública VAPID</label>
   <input id="vapid" placeholder="Consultando /api/push/vapid-public-key…" autocomplete="off">
   <small>Raven la carga automáticamente al abrir esta página. Puedes pegarla manualmente para pruebas.</small>
@@ -28,14 +31,33 @@
   <button id="subscribe">Activar notificaciones</button>
   <button id="copy" disabled>Copiar JSON para POST</button>
   <button id="local-test" disabled>Mostrar notificación local</button>
-  <p><small>La prueba local comprueba el permiso y el Service Worker, pero NO envía un Push por Raven.</small></p>
+  <button id="test-push" disabled>🐦‍⬛ Test Notification (Push real)</button>
+  <p><small>La prueba local no sale de tu navegador. <strong>Test Notification</strong>
+  envía un mensaje real desde Raven, únicamente después de registrar la suscripción
+  con tu cliente REST. El botón no necesita la API key de Raven.</small></p>
+  <p>SubscriberKey previsto: <code id="subscriber-key">Pendiente de suscripción</code></p>
   <p id="status" role="status"></p>
   <pre id="output">Aún no se ha creado ninguna suscripción.</pre>
 
 <script>
   const $ = id => document.getElementById(id);
   let body;
+  let subscriberKey = null;
   $("origin").textContent = location.origin;
+
+  async function deriveSubscriberKey(appId, endpoint) {
+    const encoder = new TextEncoder();
+    const appBytes = encoder.encode(appId);
+    const endpointBytes = encoder.encode(endpoint);
+    const bytes = new Uint8Array(appBytes.length + 1 + endpointBytes.length);
+    bytes.set(appBytes);
+    bytes[appBytes.length] = 0;
+    bytes.set(endpointBytes, appBytes.length + 1);
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const base64 = btoa(Array.from(hash, byte => String.fromCharCode(byte)).join(""))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return "sub_" + base64;
+  }
 
   async function loadPublicKey() {
     try {
@@ -100,9 +122,12 @@
         endpoint: details.endpoint,
         keys: { p256dh: details.keys.p256dh, auth: details.keys.auth }
       };
+      subscriberKey = await deriveSubscriberKey(body.appId, body.endpoint);
+      $("subscriber-key").textContent = subscriberKey;
       $("output").textContent = JSON.stringify(body, null, 2);
       $("copy").disabled = false;
       $("local-test").disabled = false;
+      $("test-push").disabled = false;
       $("status").textContent = "Suscripción creada: registra este JSON en Raven.";
     } catch (error) {
       $("status").textContent = "Error: " + error.message;
@@ -117,6 +142,40 @@
       $("status").textContent = "JSON copiado; pégalo en POST /api/push/subscriptions.";
     } catch (error) {
       $("status").textContent = "Copia manualmente el JSON: " + error.message;
+    }
+  });
+
+  $("test-push").addEventListener("click", async () => {
+    if (!body || !subscriberKey) return;
+    $("test-push").disabled = true;
+    $("status").textContent = "Solicitando a Raven el envío Web Push real…";
+    try {
+      const response = await fetch("/api/push/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "omit",
+        body: JSON.stringify({
+          integrationId: $("integrationId").value.trim(),
+          subscriberKey,
+          endpoint: body.endpoint,
+          keys: body.keys
+        })
+      });
+      if (response.status === 202) {
+        $("status").textContent = "✅ Raven aceptó el Push real. Revisa tus notificaciones.";
+      } else if (response.status === 429) {
+        $("status").textContent = "Espera un minuto antes de repetir la prueba.";
+      } else if (response.status === 404) {
+        $("status").textContent = "Test Notification no está habilitado. Configura RAVEN_PUSH_TEST_ENABLED=true o registra primero la suscripción.";
+      } else if (response.status === 400) {
+        $("status").textContent = "Suscripción no registrada o integración incorrecta. Copia el JSON, regístralo con POST /api/push/subscriptions y vuelve a probar.";
+      } else {
+        $("status").textContent = "Raven rechazó el test: HTTP " + response.status;
+      }
+    } catch (error) {
+      $("status").textContent = "Error al contactar Raven: " + error.message;
+    } finally {
+      $("test-push").disabled = false;
     }
   });
 

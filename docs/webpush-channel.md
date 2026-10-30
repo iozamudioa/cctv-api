@@ -193,3 +193,37 @@ No debe publicarse la clave de envío en JavaScript: el JSON generado se
 registra mediante un cliente REST o, más adelante, por un backend autorizado.
 La página es una herramienta de diagnóstico y se puede retirar cuando
 ZamVel Academy disponga de su propio Service Worker.
+
+## 8. Botón Test Notification (Push real)
+
+La página `/push-test/` incluye **Test Notification (Push real)** además de
+la prueba local. El botón **no utiliza ni solicita** `X-Notification-Key`.
+Para usarlo debes:
+
+1. Activar notificaciones en el navegador y copiar el JSON generado.
+2. Registrar ese JSON desde un cliente HTTP autorizado con
+   `POST /api/push/subscriptions`.
+3. Activar expresamente la prueba en el servidor (solo durante pruebas):
+   ```env
+   RAVEN_PUSH_TEST_ENABLED=true
+   RAVEN_PUSH_TEST_ORIGIN=https://cctv-api.ioza.dev
+   ```
+4. Volver a la página, seleccionar la integración `zamvel-webpush` y pulsar
+   **Test Notification (Push real)**.
+
+El frontend calcula localmente el mismo `subscriberKey` determinista que
+devuelve el registro en MongoDB, sin exponer el secreto servidor. El botón llama
+a `POST /api/push/test`, con el endpoint y claves de **su propia**
+suscripción como prueba de posesión. Raven verifica el registro activo, las
+claves y la pertenencia a la integración, y manda un mensaje **fijo**
+mediante el `NotificationSender` existente.
+
+El endpoint solo funciona con el `Origin` exacto permitido, se encuentra
+**deshabilitado por defecto** y permite como máximo una prueba por minuto y
+suscripción en una instancia. En instalaciones con múltiples instancias se debe
+usar rate limiting compartido en la capa de entrada o deshabilitar esta
+funcionalidad. Es una herramienta de diagnóstico, **no una API pública de envío**.
+
+El resultado `202 Accepted` significa que el envío real se encoló; la
+aceptación del proveedor y la aparición en el navegador se revisan en los
+logs y en el dispositivo.
