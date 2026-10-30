@@ -55,7 +55,7 @@ public class WebPushSenderAdapter implements WebPushSenderPort {
             if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
                 Security.addProvider(new BouncyCastleProvider());
             }
-            RavenVapidPushService pushService = new RavenVapidPushService(
+            VapidHeaderNormalizingPushService pushService = new VapidHeaderNormalizingPushService(
                     settings.publicKey(), settings.privateKey(), settings.subject());
 
             Notification notification = new Notification(

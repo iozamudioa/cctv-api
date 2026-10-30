@@ -16,9 +16,9 @@ import nl.martijndwars.webpush.PushService;
  * The library's own VAPID JWT signature and payload encryption remain intact.
  * See https://github.com/web-push-libs/webpush-java/issues/216
  */
-public final class RavenVapidPushService extends PushService {
+public final class VapidHeaderNormalizingPushService extends PushService {
 
-    public RavenVapidPushService(String publicKey, String privateKey, String subject)
+    public VapidHeaderNormalizingPushService(String publicKey, String privateKey, String subject)
             throws GeneralSecurityException {
         super(publicKey, privateKey, subject);
     }

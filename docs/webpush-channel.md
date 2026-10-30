@@ -249,7 +249,7 @@ La biblioteca `nl.martijndwars:web-push:5.1.2` tiene un problema documentado
 con el relleno Base64URL en `Crypto-Key` que Chrome/FCM puede rechazar con HTTP 403:
 https://github.com/web-push-libs/webpush-java/issues/216.
 
-`RavenVapidPushService` conserva la implementación de cifrado y firma del
+`VapidHeaderNormalizingPushService` conserva la implementación de cifrado y firma del
 proveedor, pero elimina el relleno incorrecto de la cabecera antes del envío.
 `WebPushSenderAdapter` usa explícitamente `Encoding.AES128GCM` (el método
 `send(notification)` de esa versión usa por defecto el antiguo AESGCM).
