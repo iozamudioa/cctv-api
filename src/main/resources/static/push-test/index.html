@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Raven · Centro de pruebas Web Push</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 800px; margin: 32px auto; padding: 0 16px; }
+    label { display: block; margin: 16px 0 6px; font-weight: 600; }
+    input { width: 100%; box-sizing: border-box; padding: 10px; }
+    button { margin-top: 16px; padding: 10px 16px; cursor: pointer; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; background: #efefef; }
+  </style>
+</head>
+<body>
+  <h1>🐦‍⬛ Raven · Web Push</h1>
+  <p>Genera una suscripción real en este navegador y copia su JSON para registrarlo
+  con tu cliente HTTP. Esta página <strong>no contiene ninguna API key</strong>.</p>
+  <p><strong>Origen:</strong> <code id="origin"></code></p>
+
+  <label for="appId">appId</label>
+  <input id="appId" value="zamvel-academy" autocomplete="off">
+
+  <label for="integrationId">Integración Web Push</label>
+  <input id="integrationId" value="zamvel-webpush" autocomplete="off">
+  
+  <label for="deviceAlias">Alias del dispositivo (opcional)</label>
+  <input id="deviceAlias" placeholder="Mi computadora, Pixel personal…" autocomplete="off">
+  <label for="externalUserId">Referencia externa de usuario (opcional)</label>
+  <input id="externalUserId" placeholder="Identificador de tu aplicación" autocomplete="off">
+
+  <label for="vapid">Clave pública VAPID</label>
+  <input id="vapid" placeholder="Consultando /api/push/vapid-public-key…" autocomplete="off">
+  <small>Raven la carga automáticamente al abrir esta página. Puedes pegarla manualmente para pruebas.</small>
+
+  <button id="subscribe">Activar notificaciones</button>
+  <button id="copy" disabled>Copiar JSON para POST</button>
+  <button id="local-test" disabled>Mostrar notificación local</button>
+  <button id="test-push" disabled>🐦‍⬛ Test Notification (Push real)</button>
+  <p><small>La prueba local no sale de tu navegador. <strong>Test Notification</strong>
+  envía un mensaje real desde Raven, únicamente después de registrar la suscripción
+  con tu cliente REST. El botón no necesita la API key de Raven.</small></p>
+  <p>SubscriberKey calculado: <code id="subscriber-key">Pendiente de suscripción</code></p>
+  <label for="confirmed-subscriber-key">subscriberKey confirmado por Raven (POST /api/push/subscriptions → 201)</label>
+  <input id="confirmed-subscriber-key" placeholder="Pega el subscriberKey de la respuesta 201" autocomplete="off">
+  <small>El valor calculado arriba NO confirma que la suscripción esté registrada en MongoDB.</small>
+  <p id="status" role="status"></p>
+  <pre id="output">Aún no se ha creado ninguna suscripción.</pre>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let body;
+  let subscriberKey = null;
+  $("origin").textContent = location.origin;
+
+  async function deriveSubscriberKey(appId, endpoint) {
+    const encoder = new TextEncoder();
+    const appBytes = encoder.encode(appId);
+    const endpointBytes = encoder.encode(endpoint);
+    const bytes = new Uint8Array(appBytes.length + 1 + endpointBytes.length);
+    bytes.set(appBytes);
+    bytes[appBytes.length] = 0;
+    bytes.set(endpointBytes, appBytes.length + 1);
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const base64 = btoa(Array.from(hash, byte => String.fromCharCode(byte)).join(""))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return "sub_" + base64;
+  }
+
+  async function loadPublicKey() {
+    try {
+      const response = await fetch("/api/push/vapid-public-key", {
+        cache: "no-store",
+        credentials: "omit"
+      });
+      if (!response.ok) {
+        throw Error("HTTP " + response.status + " al consultar la clave VAPID.");
+      }
+      const data = await response.json();
+      if (!data.publicKey) throw Error("Raven devolvió una clave pública vacía.");
+      $("vapid").value = data.publicKey;
+      $("status").textContent = "Clave VAPID pública obtenida desde Raven.";
+    } catch (error) {
+      $("status").textContent = "No pude cargar VAPID: " + error.message;
+    }
+  }
+  loadPublicKey();
+
+  function decodeVapid(value) {
+    const trimmed = value.trim();
+    const padded = (trimmed + "=".repeat((4 - trimmed.length % 4) % 4))
+      .replace(/-/g, "+").replace(/_/g, "/");
+    return Uint8Array.from(atob(padded), ch => ch.charCodeAt(0));
+  }
+
+  $("subscribe").addEventListener("click", async () => {
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        throw Error("Este navegador no admite Service Worker / Web Push.");
+      }
+      if (!window.isSecureContext) {
+        throw Error("Abre la página mediante localhost o HTTPS.");
+      }
+      const key = decodeVapid($("vapid").value);
+      if (key.length !== 65 || key[0] !== 4) {
+        throw Error("La clave pública VAPID no tiene el formato P-256 correcto.");
+      }
+      const registration = await navigator.serviceWorker.register("./sw.js");
+      await navigator.serviceWorker.ready;
+
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") throw Error("Permiso de notificaciones denegado.");
+
+      let subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        const previous = subscription.options?.applicationServerKey;
+        if (previous && !Array.from(new Uint8Array(previous))
+            .every((value, i) => value === key[i])) {
+          await subscription.unsubscribe();
+          subscription = null;
+        }
+      }
+      subscription ??= await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: key
+      });
+      const details = subscription.toJSON();
+      const alias = $("deviceAlias").value.trim();
+      const externalUserId = $("externalUserId").value.trim();
+      const installationStorageKey = "push-test-installation-id";
+      let installationId = localStorage.getItem(installationStorageKey);
+      if (!installationId) {
+        installationId = "inst_" + crypto.randomUUID();
+        localStorage.setItem(installationStorageKey, installationId);
+      }
+      body = {
+        appId: $("appId").value.trim(),
+        endpoint: details.endpoint,
+        keys: { p256dh: details.keys.p256dh, auth: details.keys.auth },
+        device: {
+          installationId,
+          ...(alias ? { alias } : {})
+        },
+        client: {
+          origin: location.origin,
+          tags: ["test-page"]
+        },
+        ...(externalUserId ? { externalUserId } : {})
+      };
+      subscriberKey = await deriveSubscriberKey(body.appId, body.endpoint);
+      $("subscriber-key").textContent = subscriberKey;
+      $("confirmed-subscriber-key").value = "";
+      $("output").textContent = JSON.stringify(body, null, 2);
+      $("copy").disabled = false;
+      $("local-test").disabled = false;
+      $("test-push").disabled = false;
+      $("status").textContent = "Suscripción de navegador creada. Regístrala en Raven, copia el subscriberKey que devolvió el POST 201 y pégalo abajo antes de hacer Test Notification.";
+    } catch (error) {
+      $("status").textContent = "Error: " + error.message;
+      console.error(error);
+    }
+  });
+
+  $("copy").addEventListener("click", async () => {
+    if (!body) return;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(body, null, 2));
+      $("status").textContent = "JSON copiado; pégalo en POST /api/push/subscriptions.";
+    } catch (error) {
+      $("status").textContent = "Copia manualmente el JSON: " + error.message;
+    }
+  });
+
+  $("test-push").addEventListener("click", async () => {
+    if (!body || !subscriberKey) return;
+    const confirmedKey = $("confirmed-subscriber-key").value.trim();
+    if (!confirmedKey) {
+      $("status").textContent = "Primero registra el JSON mediante POST /api/push/subscriptions y pega aquí el subscriberKey devuelto por Raven (201 Created).";
+      return;
+    }
+    if (confirmedKey !== subscriberKey) {
+      $("status").textContent = "El subscriberKey confirmado no coincide con esta suscripción. Revisa appId y que estés usando el JSON del mismo navegador.";
+      return;
+    }
+    $("test-push").disabled = true;
+    $("status").textContent = "Solicitando a Raven el envío Web Push real…";
+    try {
+      const response = await fetch("/api/push/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "omit",
+        body: JSON.stringify({
+          integrationId: $("integrationId").value.trim(),
+          subscriberKey: confirmedKey,
+          endpoint: body.endpoint,
+          keys: body.keys
+        })
+      });
+      let errorMessage = "";
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => null);
+        errorMessage = typeof errorBody?.message === "string" ? errorBody.message : "";
+        if (!errorMessage && Array.isArray(errorBody?.details)) {
+          errorMessage = errorBody.details
+            .map(detail => (detail.field || "campo") + ": " + (detail.message || detail.defaultMessage || "inválido"))
+            .join("; ");
+        }
+      }
+      if (response.status === 202) {
+        $("status").textContent = "✅ Raven encoló un Push real. Revisa tu navegador y los logs de Raven para confirmar la entrega.";
+      } else if (response.status === 429) {
+        $("status").textContent = "Raven limitó las pruebas: espera un minuto antes de repetir.";
+      } else {
+        const hint = response.status === 404
+          ? " (Test deshabilitado: RAVEN_PUSH_TEST_ENABLED=true)"
+          : response.status === 400
+            ? " (comprueba el registro Mongo y config_integrations)"
+            : "";
+        $("status").textContent = "Raven respondió HTTP " + response.status +
+          (errorMessage ? " — " + errorMessage : "") + hint;
+      }
+    } catch (error) {
+      $("status").textContent = "Error al contactar Raven: " + error.message;
+    } finally {
+      $("test-push").disabled = false;
+    }
+  });
+
+  $("local-test").addEventListener("click", async () => {
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.showNotification("🐦‍⬛ Raven", {
+        body: "Notificación local funcionando. ¡Ahora falta el envío real desde Raven!",
+        data: { url: "/push-test/" }
+      });
+      $("status").textContent = "Notificación local enviada al navegador.";
+    } catch (error) {
+      $("status").textContent = "Prueba local fallida: " + error.message;
+    }
+  });
+</script>
+</body>
+</html>

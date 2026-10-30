@@ -49,10 +49,21 @@ public class SendNotificationService implements SendNotificationUseCase {
             if (integration.configuration() != null) {
                 configuration.putAll(integration.configuration());
             }
-            if ("email".equals(integration.channel())
+            if (("email".equals(integration.channel())
+                    || "webpush".equals(integration.channel()))
                     && (target.destination() == null || target.destination().isBlank())) {
                 throw new IllegalArgumentException(
-                        "destination is required for email integration: " + integration.id());
+                        "destination is required for integration: " + integration.id());
+            }
+            if ("webpush".equals(integration.channel())) {
+                Object appId = configuration.get("appId");
+                if (!(appId instanceof String value) || value.isBlank()) {
+                    throw new IllegalArgumentException(
+                            "Missing appId for Web Push integration: " + integration.id());
+                }
+                if (!target.destination().matches("sub_[A-Za-z0-9_-]{43}")) {
+                    throw new IllegalArgumentException("Invalid Web Push subscriberKey");
+                }
             }
 
             deliveries.add(new Delivery(integration.id(), integration.channel(),
