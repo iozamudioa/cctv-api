@@ -242,3 +242,24 @@ jar tf target/*.jar | grep 'BOOT-INF/classes/static/push-test/'
 
 Deben encontrarse `index.html` y `sw.js`. Si no aparecen, despliega la rama
 que contiene el PR #5, vuelve a construir y recrea el contenedor.
+
+## 10. Diagnóstico HTTP 403 del proveedor Push
+
+La biblioteca `nl.martijndwars:web-push:5.1.2` tiene un problema documentado
+con el relleno Base64URL en `Crypto-Key` que Chrome/FCM puede rechazar con HTTP 403:
+https://github.com/web-push-libs/webpush-java/issues/216.
+
+`RavenVapidPushService` conserva la implementación de cifrado y firma del
+proveedor, pero elimina el relleno incorrecto de la cabecera antes del envío.
+`WebPushSenderAdapter` usa explícitamente `Encoding.AES128GCM` (el método
+`send(notification)` de esa versión usa por defecto el antiguo AESGCM).
+
+Cuando un proveedor responde 4xx/5xx, el log incluye el **host**, HTTP status
+y hasta 300 caracteres de su mensaje de error, sin registrar URL de suscripción,
+claves, JWT ni contenido enviado.
+
+Si persiste HTTP 403 y el proveedor informa que la clave VAPID no coincide,
+verifica que el par `WEB_PUSH_VAPID_PUBLIC_KEY` y
+`WEB_PUSH_VAPID_PRIVATE_KEY` no haya cambiado y vuelve a suscribir el navegador
+después de mantener el mismo par en el servidor. La página de pruebas compara
+su VAPID pública con la usada por la suscripción al pulsar activar.

@@ -1,6 +1,7 @@
 package mx.london18.cctv.adapters.out.notification.channel.webpush;
 
 import java.net.URI;
+import org.apache.http.util.EntityUtils;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.Security;
@@ -15,7 +16,7 @@ import mx.london18.cctv.application.notification.config.WebPushSettings;
 import mx.london18.cctv.application.notification.model.PushSubscription;
 import mx.london18.cctv.application.notification.ports.out.WebPushSenderPort;
 import nl.martijndwars.webpush.Notification;
-import nl.martijndwars.webpush.PushService;
+import nl.martijndwars.webpush.Encoding;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
@@ -54,29 +55,52 @@ public class WebPushSenderAdapter implements WebPushSenderPort {
             if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
                 Security.addProvider(new BouncyCastleProvider());
             }
-            PushService pushService = new PushService(
+            RavenVapidPushService pushService = new RavenVapidPushService(
                     settings.publicKey(), settings.privateKey(), settings.subject());
 
             Notification notification = new Notification(
                     subscription.endpoint(), subscription.p256dh(), subscription.auth(),
                     objectMapper.writeValueAsString(notificationPayload)
                             .getBytes(StandardCharsets.UTF_8), ttl);
-            HttpResponse response = pushService.send(notification);
+            // RFC 8291 format (5.1.2 defaults to legacy AESGCM for send(Notification)).
+            HttpResponse response = pushService.send(notification, Encoding.AES128GCM);
             int status = response.getStatusLine().getStatusCode();
             if (status == 404 || status == 410) {
                 return true;
             }
             if (status < 200 || status >= 300) {
+                // FCM returns useful reasons, e.g. malformed VAPID Crypto-Key or
+                // credentials not matching the original browser subscription.
+                // Do not include endpoint tokens, payload or private keys in logs.
+                String reason = providerFailureReason(response);
+                log.warn("Web Push provider rejected notification: host={}, status={}, reason={}",
+                        uri.getHost(), status, reason);
                 throw new IllegalStateException(
-                        "Web Push service rejected delivery: HTTP " + status);
+                        "Web Push service rejected delivery: HTTP " + status
+                                + (reason.isBlank() ? "" : " - " + reason));
             }
             log.info("Web Push accepted delivery for subscriberKey '{}', status {}",
                     subscription.subscriberKey(), status);
             return false;
         } catch (GeneralSecurityException exception) {
             throw new IllegalStateException("Web Push key or encryption failure", exception);
+        } catch (IllegalStateException exception) {
+            throw exception;
         } catch (Exception exception) {
             throw new IllegalStateException("Web Push delivery failure", exception);
+        }
+    }
+
+    private String providerFailureReason(HttpResponse response) {
+        if (response.getEntity() == null) {
+            return "";
+        }
+        try {
+            String text = EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8);
+            String flattened = text.replaceAll("[\\r\\n\\t]+", " ").strip();
+            return flattened.length() > 300 ? flattened.substring(0, 300) : flattened;
+        } catch (Exception readFailure) {
+            return "provider response could not be decoded";
         }
     }
 
