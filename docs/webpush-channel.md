@@ -65,18 +65,27 @@ GET https://cctv-api.ioza.dev/api/push/vapid-public-key
 { "publicKey": "B..." }
 ```
 
-Para una primera prueba, abre `docs/examples/webpush/index.html` desde un
-servidor local:
+Al desplegar Raven, Spring Boot sirve la página directamente desde sus recursos
+estáticos:
 
-```bash
-cd docs/examples/webpush
-python3 -m http.server 8081
-# abre http://localhost:8081
-```
+**https://cctv-api.ioza.dev/push-test/**
 
-Introduce la clave VAPID pública, pulsa **Activar notificaciones** y copia el
-JSON que devuelve el navegador. El `sw.js` contiguo muestra las notificaciones
-y abre la URL relativa al tocarlas.
+Los archivos son `src/main/resources/static/push-test/index.html` y
+`src/main/resources/static/push-test/sw.js`. No hace falta Nginx adicional,
+ni servidor Node/Python para la prueba. La página consulta automáticamente
+`GET /api/push/vapid-public-key` desde el **mismo origen** y registra
+`./sw.js` con alcance `/push-test/`.
+
+Pulsa **Activar notificaciones** y acepta los permisos. A continuación
+**Mostrar notificación local** permite comprobar Service Worker y permisos,
+pero **no** es un envío Web Push real. Copia el JSON con
+**Copiar JSON para POST** y regístralo desde tu cliente REST.
+
+La página usa HTTPS y no contiene `NOTIFICATION_SENDER_API_KEY`;
+si el despliegue usa un proxy inverso, verifica que permita
+`/push-test/`, `/push-test/sw.js` y `/api/push/vapid-public-key`.
+El navegador solo se suscribe al origen actual. Si pruebas con localhost,
+la suscripción será distinta de la creada en el dominio público.
 
 **NO pongas `NOTIFICATION_SENDER_API_KEY` en el JavaScript de la SPA.**
 La suscripción real contiene un `endpoint` y dos claves (`p256dh`, `auth`).
@@ -175,3 +184,12 @@ visual. Ante HTTP 404/410 del servicio Push, Raven desactiva esa suscripción.
 - No se añadieron pruebas unitarias. La compilación se comprueba mediante CI
   sin ejecutar tests; el envío real se valida al desplegar y registrar un navegador.
 - iOS exige agregar la aplicación web a la pantalla de inicio para Web Push.
+
+## 7. Publicación de la página de prueba
+
+`/push-test/` se sirve desde el JAR de Spring Boot, por lo que necesitas
+fusionar y desplegar la rama del canal Web Push antes de abrirla.
+No debe publicarse la clave de envío en JavaScript: el JSON generado se
+registra mediante un cliente REST o, más adelante, por un backend autorizado.
+La página es una herramienta de diagnóstico y se puede retirar cuando
+ZamVel Academy disponga de su propio Service Worker.

@@ -1,4 +1,4 @@
-/* Demo Service Worker: runs on the test page origin, not on Beacon. */
+/* Raven demonstration Service Worker; scope /push-test/ on the Raven origin. */
 self.addEventListener("push", event => {
   let payload = {};
   try {
